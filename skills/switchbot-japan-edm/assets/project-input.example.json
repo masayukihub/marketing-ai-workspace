@@ -1,0 +1,499 @@
+{
+  "schema_version": 1,
+  "project_id": "synthetic-autumn-demo",
+  "revision": 1,
+  "synthetic_example": true,
+  "description": "纯合成流程示例：非真实产品、优惠或活动；不得直接发送。",
+  "sources": [
+    {
+      "id": "demo-source",
+      "file": "synthetic-not-a-real-price-list.txt",
+      "status": "draft",
+      "note": "Schema 示例来源，非实际销售证据"
+    }
+  ],
+  "products": [
+    {
+      "id": "lock",
+      "name": "DEMO Home ロック",
+      "model": "DEMO-LOCK",
+      "color": "demo-white",
+      "bundle": "single",
+      "source_ids": [
+        "demo-source"
+      ]
+    },
+    {
+      "id": "light",
+      "name": "DEMO Home ライト",
+      "model": "DEMO-LIGHT",
+      "color": "demo-white",
+      "bundle": "single",
+      "source_ids": [
+        "demo-source"
+      ]
+    },
+    {
+      "id": "pet",
+      "name": "DEMO Pet フィーダー",
+      "model": "DEMO-PET",
+      "color": "demo-white",
+      "bundle": "single",
+      "source_ids": [
+        "demo-source"
+      ]
+    }
+  ],
+  "offers": [
+    {
+      "id": "lock-market",
+      "product_id": "lock",
+      "channel": "amazon",
+      "currency": "JPY",
+      "tax": "included",
+      "msrp": 10000,
+      "price": 8000,
+      "status": "draft",
+      "period": {
+        "start": "2030-10-10T00:00:00+09:00",
+        "end": "2030-10-20T23:59:59+09:00",
+        "status": "tentative"
+      },
+      "source_ids": [
+        "demo-source"
+      ]
+    },
+    {
+      "id": "lock-official",
+      "product_id": "lock",
+      "channel": "official",
+      "currency": "JPY",
+      "tax": "included",
+      "msrp": 10000,
+      "price": 8000,
+      "status": "draft",
+      "period": {
+        "start": "2030-10-10T00:00:00+09:00",
+        "end": "2030-10-20T23:59:59+09:00",
+        "status": "tentative"
+      },
+      "source_ids": [
+        "demo-source"
+      ]
+    },
+    {
+      "id": "light-market",
+      "product_id": "light",
+      "channel": "amazon",
+      "currency": "JPY",
+      "tax": "included",
+      "msrp": 6000,
+      "price": 4500,
+      "status": "draft",
+      "period": {
+        "start": "2030-10-10T00:00:00+09:00",
+        "end": "2030-10-20T23:59:59+09:00",
+        "status": "tentative"
+      },
+      "source_ids": [
+        "demo-source"
+      ]
+    },
+    {
+      "id": "pet-market",
+      "product_id": "pet",
+      "channel": "amazon",
+      "currency": "JPY",
+      "tax": "included",
+      "msrp": 20000,
+      "price": 15000,
+      "status": "draft",
+      "period": {
+        "start": "2030-10-10T00:00:00+09:00",
+        "end": "2030-10-20T23:59:59+09:00",
+        "status": "tentative"
+      },
+      "source_ids": [
+        "demo-source"
+      ]
+    },
+    {
+      "id": "light-rakuten",
+      "product_id": "light",
+      "channel": "rakuten",
+      "currency": "JPY",
+      "tax": "included",
+      "msrp": 6000,
+      "price": 4800,
+      "status": "draft",
+      "period": {
+        "start": "2030-10-10T00:00:00+09:00",
+        "end": "2030-10-20T23:59:59+09:00",
+        "status": "tentative"
+      },
+      "source_ids": [
+        "demo-source"
+      ]
+    }
+  ],
+  "coupons": [
+    {
+      "id": "demo-reader-coupon",
+      "code": "DEMO-NOT-VALID",
+      "amount_jpy": 100,
+      "all_products": true,
+      "product_ids": [],
+      "channel_scope": [
+        "amazon"
+      ],
+      "audience": "demo subscribers",
+      "stacking": "unknown",
+      "status": "draft",
+      "period": {
+        "start": "2030-10-10T00:00:00+09:00",
+        "end": "2030-10-20T23:59:59+09:00",
+        "status": "tentative"
+      },
+      "source_ids": [
+        "demo-source"
+      ]
+    }
+  ],
+  "footers": [
+    {
+      "id": "common-footer",
+      "copy": {
+        "brand": "DEMO BRAND",
+        "legal": "社名・配信停止リンクは本番用に差し替えが必要。"
+      },
+      "source_ids": [
+        "demo-source"
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "id": "01",
+      "theme": "launch",
+      "channel_scope": [
+        "amazon"
+      ],
+      "period": {
+        "start": "2030-10-10T00:00:00+09:00",
+        "end": "2030-10-20T23:59:59+09:00",
+        "status": "tentative"
+      },
+      "subject_options": [
+        {
+          "subject": "【デモ A】秋の暮らしを、心地よく。",
+          "preheader": "架空の商品・価格による構成サンプルです。"
+        },
+        {
+          "subject": "【デモ B】秋の暮らしを、心地よく。",
+          "preheader": "架空の商品・価格による構成サンプルです。"
+        },
+        {
+          "subject": "【デモ C】秋の暮らしを、心地よく。",
+          "preheader": "架空の商品・価格による構成サンプルです。"
+        }
+      ],
+      "modules": [
+        {
+          "id": "hero",
+          "type": "hero",
+          "product_ids": [],
+          "offer_ids": [],
+          "coupon_ids": [],
+          "copy": {
+            "headline": "デモ用の見出し",
+            "body": "実際の製品情報に置き換えてください。"
+          }
+        },
+        {
+          "id": "product-lock",
+          "type": "product",
+          "product_ids": [
+            "lock"
+          ],
+          "offer_ids": [
+            "lock-market"
+          ],
+          "coupon_ids": [],
+          "copy": {
+            "headline": "デモ用の見出し",
+            "body": "実際の製品情報に置き換えてください。"
+          }
+        },
+        {
+          "id": "product-light",
+          "type": "product",
+          "product_ids": [
+            "light"
+          ],
+          "offer_ids": [
+            "light-market"
+          ],
+          "coupon_ids": [],
+          "copy": {
+            "headline": "デモ用の見出し",
+            "body": "実際の製品情報に置き換えてください。"
+          }
+        },
+        {
+          "id": "reader-coupon",
+          "type": "coupon",
+          "product_ids": [],
+          "offer_ids": [],
+          "coupon_ids": [
+            "demo-reader-coupon"
+          ],
+          "copy": {
+            "headline": "デモ用の見出し",
+            "body": "実際の製品情報に置き換えてください。"
+          }
+        },
+        {
+          "id": "footer",
+          "type": "footer",
+          "product_ids": [],
+          "offer_ids": [],
+          "coupon_ids": [],
+          "copy": {
+            "headline": "デモ用の見出し",
+            "body": "実際の製品情報に置き換えてください。"
+          },
+          "footer_id": "common-footer"
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "theme": "scene",
+      "channel_scope": [
+        "amazon"
+      ],
+      "period": {
+        "start": "2030-10-10T00:00:00+09:00",
+        "end": "2030-10-20T23:59:59+09:00",
+        "status": "tentative"
+      },
+      "subject_options": [
+        {
+          "subject": "【デモ A】秋の暮らしを、心地よく。",
+          "preheader": "架空の商品・価格による構成サンプルです。"
+        },
+        {
+          "subject": "【デモ B】秋の暮らしを、心地よく。",
+          "preheader": "架空の商品・価格による構成サンプルです。"
+        },
+        {
+          "subject": "【デモ C】秋の暮らしを、心地よく。",
+          "preheader": "架空の商品・価格による構成サンプルです。"
+        }
+      ],
+      "modules": [
+        {
+          "id": "hero",
+          "type": "hero",
+          "product_ids": [],
+          "offer_ids": [],
+          "coupon_ids": [],
+          "copy": {
+            "headline": "デモ用の見出し",
+            "body": "実際の製品情報に置き換えてください。"
+          }
+        },
+        {
+          "id": "product-light",
+          "type": "product",
+          "product_ids": [
+            "light"
+          ],
+          "offer_ids": [
+            "light-market"
+          ],
+          "coupon_ids": [],
+          "copy": {
+            "headline": "デモ用の見出し",
+            "body": "実際の製品情報に置き換えてください。"
+          }
+        },
+        {
+          "id": "product-pet",
+          "type": "product",
+          "product_ids": [
+            "pet"
+          ],
+          "offer_ids": [
+            "pet-market"
+          ],
+          "coupon_ids": [],
+          "copy": {
+            "headline": "デモ用の見出し",
+            "body": "実際の製品情報に置き換えてください。"
+          }
+        },
+        {
+          "id": "footer",
+          "type": "footer",
+          "product_ids": [],
+          "offer_ids": [],
+          "coupon_ids": [],
+          "copy": {
+            "headline": "デモ用の見出し",
+            "body": "実際の製品情報に置き換えてください。"
+          },
+          "footer_id": "common-footer"
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "theme": "last-call",
+      "channel_scope": [
+        "amazon"
+      ],
+      "period": {
+        "start": "2030-10-10T00:00:00+09:00",
+        "end": "2030-10-20T23:59:59+09:00",
+        "status": "tentative"
+      },
+      "subject_options": [
+        {
+          "subject": "【デモ A】秋の暮らしを、心地よく。",
+          "preheader": "架空の商品・価格による構成サンプルです。"
+        },
+        {
+          "subject": "【デモ B】秋の暮らしを、心地よく。",
+          "preheader": "架空の商品・価格による構成サンプルです。"
+        },
+        {
+          "subject": "【デモ C】秋の暮らしを、心地よく。",
+          "preheader": "架空の商品・価格による構成サンプルです。"
+        }
+      ],
+      "modules": [
+        {
+          "id": "hero",
+          "type": "hero",
+          "product_ids": [],
+          "offer_ids": [],
+          "coupon_ids": [],
+          "copy": {
+            "headline": "デモ用の見出し",
+            "body": "実際の製品情報に置き換えてください。"
+          }
+        },
+        {
+          "id": "product-lock",
+          "type": "product",
+          "product_ids": [
+            "lock"
+          ],
+          "offer_ids": [
+            "lock-market"
+          ],
+          "coupon_ids": [],
+          "copy": {
+            "headline": "デモ用の見出し",
+            "body": "実際の製品情報に置き換えてください。"
+          }
+        },
+        {
+          "id": "footer",
+          "type": "footer",
+          "product_ids": [],
+          "offer_ids": [],
+          "coupon_ids": [],
+          "copy": {
+            "headline": "デモ用の見出し",
+            "body": "実際の製品情報に置き換えてください。"
+          },
+          "footer_id": "common-footer"
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "theme": "channel-relay",
+      "channel_scope": [
+        "official",
+        "rakuten"
+      ],
+      "period": {
+        "start": "2030-10-10T00:00:00+09:00",
+        "end": "2030-10-20T23:59:59+09:00",
+        "status": "tentative"
+      },
+      "subject_options": [
+        {
+          "subject": "【デモ A】秋の暮らしを、心地よく。",
+          "preheader": "架空の商品・価格による構成サンプルです。"
+        },
+        {
+          "subject": "【デモ B】秋の暮らしを、心地よく。",
+          "preheader": "架空の商品・価格による構成サンプルです。"
+        },
+        {
+          "subject": "【デモ C】秋の暮らしを、心地よく。",
+          "preheader": "架空の商品・価格による構成サンプルです。"
+        }
+      ],
+      "modules": [
+        {
+          "id": "hero",
+          "type": "hero",
+          "product_ids": [],
+          "offer_ids": [],
+          "coupon_ids": [],
+          "copy": {
+            "headline": "デモ用の見出し",
+            "body": "実際の製品情報に置き換えてください。"
+          }
+        },
+        {
+          "id": "product-lock",
+          "type": "product",
+          "product_ids": [
+            "lock"
+          ],
+          "offer_ids": [
+            "lock-official"
+          ],
+          "coupon_ids": [],
+          "copy": {
+            "headline": "デモ用の見出し",
+            "body": "実際の製品情報に置き換えてください。"
+          }
+        },
+        {
+          "id": "product-light",
+          "type": "product",
+          "product_ids": [
+            "light"
+          ],
+          "offer_ids": [
+            "light-rakuten"
+          ],
+          "coupon_ids": [],
+          "copy": {
+            "headline": "デモ用の見出し",
+            "body": "実際の製品情報に置き換えてください。"
+          }
+        },
+        {
+          "id": "footer",
+          "type": "footer",
+          "product_ids": [],
+          "offer_ids": [],
+          "coupon_ids": [],
+          "copy": {
+            "headline": "デモ用の見出し",
+            "body": "実際の製品情報に置き換えてください。"
+          },
+          "footer_id": "common-footer"
+        }
+      ]
+    }
+  ]
+}
