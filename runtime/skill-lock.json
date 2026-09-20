@@ -39,7 +39,7 @@
       "name": "product-knowledge",
       "role": "internal_product_truth_gate",
       "repository_path": "skills/product-knowledge",
-      "repository_tree_hash": "516c0ce3a868cd78d1c2bd57a64aabde92b3902311dd506b0b1868607b134a21",
+      "repository_tree_hash": "26470a010d1d8157f5cefcab99c30d9bbf4b116eec20b2b60a006695335e50ac",
       "required_runtime_files": [
         "SKILL.md",
         "agents/openai.yaml",
