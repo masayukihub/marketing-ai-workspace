@@ -188,3 +188,11 @@ Project Manifest
 - Mobile QA：是否真实检查目标宽度和交互？
 - Regression QA：是否影响现有 Skill、项目或已批准资产？
 - Secret QA：是否可能泄露凭证、私人联系方式或未授权数据？
+
+## 15. 通用发行包同步
+
+1. Skill 的通用规则或代码更新后，评估发行包是否需要同步，按 `docs/SKILLS_KIT_SYNC.md` 进行本机元数据 scan；未配置私有映射时报告待配置，不自动复制源目录。
+2. 同步只以上游已合并 `main` 为正式来源。通用候选必须新写/脱离真实业务数据，并通过精确文件 hash 绑定的隐私、版权和人工审核。
+3. 真实映射、私有关键词、差异和审核回执只存入已忽略的 `private/skills-kit-sync/`，不得进入 Git、CI artifact 或 PR。
+4. Global Skill Mirror 安装不等于公开发行同步；Product Truth、Claim、项目审批、正式素材及原仓库历史禁止自动迁移。
+5. 同步默认生成 dry-run 审查包，不自动提交目标仓库、合并、发布或改变可见性。

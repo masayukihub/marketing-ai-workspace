@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "components": [
+    {
+      "id": "example-context",
+      "watch": ["skills/example-context/scripts", "skills/example-context/SKILL.md"],
+      "destinations": ["kit/context.py", "modules/project-context", "docs/SCOPED_REVIEW.md", "tests/test_context.py"]
+    }
+  ],
+  "privacy": {
+    "reviewed": false,
+    "deny_terms": ["Example Confidential Company", "Example Unreleased Product"],
+    "deny_patterns": [],
+    "allowed_public_hosts": ["docs.python.org"]
+  }
+}
