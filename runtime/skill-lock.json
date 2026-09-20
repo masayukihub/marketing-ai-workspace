@@ -16,7 +16,7 @@
       ],
       "user_visible": false,
       "mirror_required": true,
-      "last_verified_commit": "7ebdad71a5500c0c23bfba08e7dfcc20c08cd2b9"
+      "last_verified_commit": "8d8d8949012475ff2ae37c1347cd32ed1a1e5356"
     },
     {
       "name": "project-memory-manager",
@@ -33,7 +33,7 @@
       ],
       "user_visible": false,
       "mirror_required": true,
-      "last_verified_commit": "7ebdad71a5500c0c23bfba08e7dfcc20c08cd2b9"
+      "last_verified_commit": "8d8d8949012475ff2ae37c1347cd32ed1a1e5356"
     },
     {
       "name": "product-knowledge",
@@ -51,7 +51,7 @@
       ],
       "user_visible": false,
       "mirror_required": true,
-      "last_verified_commit": "7ebdad71a5500c0c23bfba08e7dfcc20c08cd2b9"
+      "last_verified_commit": "8d8d8949012475ff2ae37c1347cd32ed1a1e5356"
     },
     {
       "name": "jp-commerce-insights",
@@ -69,7 +69,7 @@
       ],
       "user_visible": true,
       "mirror_required": true,
-      "last_verified_commit": "7ebdad71a5500c0c23bfba08e7dfcc20c08cd2b9"
+      "last_verified_commit": "8d8d8949012475ff2ae37c1347cd32ed1a1e5356"
     },
     {
       "name": "jp-commerce-content-flow",
@@ -87,7 +87,7 @@
       ],
       "user_visible": true,
       "mirror_required": true,
-      "last_verified_commit": "7ebdad71a5500c0c23bfba08e7dfcc20c08cd2b9"
+      "last_verified_commit": "8d8d8949012475ff2ae37c1347cd32ed1a1e5356"
     },
     {
       "name": "switchbot-japan-campaign",
@@ -101,22 +101,28 @@
       ],
       "user_visible": true,
       "mirror_required": true,
-      "last_verified_commit": "7ebdad71a5500c0c23bfba08e7dfcc20c08cd2b9"
+      "last_verified_commit": "8d8d8949012475ff2ae37c1347cd32ed1a1e5356"
     },
     {
       "name": "switchbot-japan-edm",
       "role": "user_entry_japan_edm",
       "repository_path": "skills/switchbot-japan-edm",
-      "repository_tree_hash": "ce88ec906e46f22cac8b7e219d7abd9a8d4259b8a77db11d7a920ba8ec73454b",
+      "repository_tree_hash": "bf4f5fb8906605f5f6c22cfe90c8d11092bf2525a4387cb27a9feb0a644594ec",
       "required_runtime_files": [
         "SKILL.md",
         "agents/openai.yaml",
         "references/edm-production-method.md",
-        "references/visual-pattern-integration.md"
+        "references/visual-pattern-integration.md",
+        "references/series-and-history.md",
+        "references/project-data.md",
+        "references/full-email-visuals.md",
+        "references/review-and-release.md",
+        "scripts/edm_project.py",
+        "assets/project-input.example.json"
       ],
       "user_visible": true,
       "mirror_required": true,
-      "last_verified_commit": "7ebdad71a5500c0c23bfba08e7dfcc20c08cd2b9"
+      "last_verified_commit": "8d8d8949012475ff2ae37c1347cd32ed1a1e5356"
     }
   ]
 }
