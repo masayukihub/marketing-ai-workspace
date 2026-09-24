@@ -101,3 +101,18 @@ Brand Story 在交付前检查：
 - Cross-sell 是否当前有效；
 - 文案是否过度抽象；
 - Visual 是否体现品牌，而不是只有 Logo。
+
+
+## 7. 推荐 Brand Story 组成
+
+默认采用品牌意义优先，而不是把 Feature 再重复一次：
+
+```text
+Brand Hero
+→ Brand Promise
+→ Product Philosophy
+→ 3–4 Brand Proof Cards
+→ Ecosystem / Product Family
+```
+
+Brand Proof Cards 可从 Innovation、Ecosystem、Everyday Utility、Trust/Privacy、Design Philosophy、Cross-product Integration 中选择，但每张卡必须有正式品牌证据。不要为了凑 4 张而生成空泛“未来、智能、安心”卡片。
