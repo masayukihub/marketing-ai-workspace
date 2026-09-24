@@ -35,3 +35,35 @@ def test_revision_freeze_requires_drift_report():
     text = read("references/revision-freeze-contract.md")
     for token in ("editable_assets","locked_assets","Changed","Unchanged","Unexpected Drift"):
         assert token in text
+
+
+def test_skill_integrates_production_contracts_and_nine_direction_gate():
+    text = read("SKILL.md")
+    for token in (
+        "Amazon Page Structure Map",
+        "Product Reality Packet",
+        "Capability Ownership Matrix",
+        "Mechanism Visualization Level",
+        "Page Visual Bible",
+        "9 个不同视觉解释方向",
+        "AMAZON_FIDELITY_LAYER",
+    ):
+        assert token in text
+
+def test_mode_contract_requires_nine_distinct_visual_directions():
+    text = read("references/mode-contracts.md")
+    assert "First-round 9-Direction Exploration" in text
+    assert "Visual Mother Idea" in text
+    assert "Visual Mechanism" in text
+    assert "Conversion Rationale" in text
+    assert "Deep-dive Recommendation" in text
+
+def test_brand_comparison_and_without_copy_extensions():
+    brand = read("references/brand-story-contract.md")
+    comparison = read("references/comparison-contract.md")
+    fidelity = read("references/copy-visual-fidelity.md")
+    assert "3–4 Brand Proof Cards" in brand
+    assert "EVOLUTION_COMPARE" in comparison
+    assert "Past Problem → Upgrade → New Experience" in comparison
+    assert "Without Copy Test" in fidelity
+    assert "Mechanism / Evidence / Scale / Installation / Compatibility" in fidelity
