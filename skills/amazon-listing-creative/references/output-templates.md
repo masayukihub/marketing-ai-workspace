@@ -307,3 +307,93 @@ Do not:
 ```
 
 评分只用于比较方向，不能替代事实门槛。`Product Accuracy`、`Evidence Strength` 或 `Copy-Visual Fidelity` 有硬伤时，Gate 必须为 `Blocked` 或 `Revise`。
+
+
+## Amazon Page Structure Map
+
+```yaml
+amazon_page:
+  rule_checked_at:
+  rule_sources: []
+  capability:
+    basic_aplus: CONFIRMED | UNAVAILABLE | UNKNOWN
+    premium_aplus: CONFIRMED | UNAVAILABLE | UNKNOWN
+    brand_story: CONFIRMED | UNAVAILABLE | UNKNOWN
+    video: CONFIRMED | UNAVAILABLE | UNKNOWN
+    carousel: CONFIRMED | UNAVAILABLE | UNKNOWN
+    hotspot: CONFIRMED | UNAVAILABLE | UNKNOWN
+    qa: CONFIRMED | UNAVAILABLE | UNKNOWN
+    comparison: CONFIRMED | UNAVAILABLE | UNKNOWN
+```
+
+## First-round 9 Directions
+
+| # | Direction | Audience Question | Core Message | Visual Mother Idea | Visual Mechanism | Placement Fit | Conversion Rationale | Risk | Deep Dive? |
+|---:|---|---|---|---|---|---|---|---|---|
+
+## Product Reality Packet
+
+```yaml
+exact_product:
+exact_variant:
+official_reference_assets: []
+silhouette:
+proportion_lock:
+materials:
+colors:
+controls: []
+ports: []
+camera_or_sensors: []
+included_accessories: []
+sold_separately: []
+immutable_features: []
+unknown_features: []
+formal_product_layer_ready: true | false
+```
+
+## Capability Ownership Matrix
+
+| Claim / Action | Capability Owner | Required Product | Bundle Dependency | Included / Separate | Interaction Chain | Status |
+|---|---|---|---|---|---|---|
+
+## Mechanism Visualization
+
+```yaml
+mechanism:
+level: REAL_MECHANISM | EVIDENCE_BACKED_DIAGRAM | FUNCTIONAL_ILLUSTRATION | CONCEPT_ONLY
+evidence_sources: []
+allowed_visualization:
+forbidden_visualization:
+```
+
+## Page Visual Bible
+
+```yaml
+scene_world:
+camera_lens_feel:
+lighting:
+palette:
+materials:
+product_scale:
+technical_diagram_style:
+icon_style:
+typography_hierarchy:
+copy_density:
+japanese_home_context:
+```
+
+## Revision Freeze
+
+```yaml
+base_version:
+editable_assets: []
+locked_assets: []
+global_locked:
+  product_geometry: true
+  unmentioned_copy: true
+  visual_dna: true
+  product_scale: true
+dependency_checks: []
+```
+
+最终输出：Changed / Unchanged / Unexpected Drift。
