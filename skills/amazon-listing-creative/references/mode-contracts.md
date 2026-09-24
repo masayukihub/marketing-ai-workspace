@@ -2,6 +2,14 @@
 
 本 Skill 是 `jp-commerce-content-flow` 的内部创意方法。完整页面生产仍由主入口负责；本文件只定义创意子任务的输入与交付边界。
 
+## 0. First-round 9-Direction Exploration
+
+针对一个尚未锁定视觉方向的卖点，第一轮默认输出 9 个不同视觉解释方向。每个方向必须至少改变一项：Visual Mother Idea、Proof Mechanism、Composition Logic、Audience Moment、Information Mechanism。
+
+固定字段：Direction Name、Audience Question、Core Message、Visual Mother Idea、Visual Mechanism、Amazon Placement Fit、Conversion Rationale、Risk、Deep-dive Recommendation。不得用换色、换背景、换机位凑数。低保真板必须标记 `Concept Exploration — Not Final Artwork`。
+
+跳过条件只有：用户已明确选定方向、存在有效 Visual Freeze、或本轮是 Local Revision。
+
 ## 1. Page Creative System
 
 适用：完整日亚页面、Gallery + A+、Brand Story、Series Comparison、FAQ 或整页重构的策略阶段。
@@ -9,7 +17,10 @@
 必须先完成：
 
 ```text
-Fact Lock
+Amazon Rule / Capability Preflight
+→ Amazon Page Structure Map
+→ Fact Lock
+→ Product Reality / Capability Ownership
 → Why This Product Exists
 → Consumer Decision Questions
 → Page Story Spine
@@ -36,6 +47,9 @@ Fact Lock
 - FAQ / Objection Map；
 - 每个 Page Unit 的 Message / Proof / Asset / Native Field；
 - Copy ↔ Visual Fidelity Target；
+- Page Visual Bible；
+- Mechanism Visualization Level；
+- Amazon Fidelity Preview scope；
 - Blocker / Pending Verification。
 
 不得：
