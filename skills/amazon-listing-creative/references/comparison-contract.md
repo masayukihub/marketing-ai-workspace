@@ -123,3 +123,14 @@ SAME_BRAND_CONFIRMED_PRODUCT
 - 是否存在过期价格/Claim；
 - Mobile 下是否仍可横向或堆叠阅读；
 - 当前产品是否因列顺序、缺失项或文案获得不真实优势。
+
+
+## 7. Comparison Expression Modes
+
+根据购买问题选择，不机械固定为参数表：
+
+1. `SPEC_COMPARE`：用户已经知道型号，只需要确认关键规格。
+2. `USER_CHOICE_COMPARE`：先回答适合谁 / 什么住宅 / 什么使用方式。
+3. `EVOLUTION_COMPARE`：用于代际升级，表达 `Past Problem → Upgrade → New Experience`，重点说明继承与升级，不把每代平铺成 Excel。
+
+任何 Evolution 叙事中的升级点仍必须有对应事实来源；视觉上的“更高级”不能替代实际差异。
