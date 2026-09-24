@@ -38,3 +38,34 @@
 `aplus_runtime_smoke.mjs` 使用无真实产品的合成数据，调用现有 reference renderer 实际写入桌面/移动 JPG，并验证 Gallery 字节未变、缺失 A+ 被发现、Publish 保持 BLOCKED。它不调用完整生产编排器，不测试真实 S30 素材、品牌效果、浏览器或 Seller Central。
 
 产品事实、图片使用批准和 Story/Handoff 缺失必须如实报告；不能将技术样本的成功写为真实产品成片通过。不将竞品图片、原文、实时价格、账号数据或未发布产品资料提交到本补丁。
+
+
+## 2026-09-24 Current Official Baseline
+
+以下仅作为当前已核对的 JP/Amazon 官方公开基线；正式交付仍需重新检查 Seller Central 与类目 Style Guide。
+
+### PLATFORM_HARD_RULE / current generic title policy
+- 2025-01-21 起，多数品类商品名不超过 200 characters（含空格）。
+- 特殊字符 `! $ ? _ { } ^ ¬ ¦` 原则上不可用，除非属于品牌名。
+- 同一单词原则上不得出现超过 2 次；介词、冠词、连接词例外。
+- 类目/商城更具体要求优先。
+
+Source: Amazon Seller Forums Japan, “2025年1月21日より新しい商品名の要件が適用されます”.
+
+### PLATFORM_HARD_RULE / OFFICIAL_BEST_PRACTICE — JP images
+- PDP 区分 1 张 Main Image 与最多 8 张 Sub-images。
+- Main Image 使用纯白 RGB (255,255,255) 背景，商品至少占图像空间 85%。
+- 图像长边最低 500px、最高 10000px；Amazon JP 公开 SEO 指南推荐长边 1600px 以上以获得更佳 Zoom。
+- 具体类目图片指南仍需另行核对。
+
+Source: Amazon.co.jp Seller University / Amazon SEO guide.
+
+### ACCOUNT_DEPENDENT — A+ capability
+- Basic A+：最多 5 个模块。
+- Premium A+：符合资格的品牌可使用最多 7 个模块，并可用更大图片、Video、Hotspot、Carousel、Q&A、增强 Comparison 等。
+- Brand Story 为独立品牌叙事区域；产品级内容应主要放在 Basic/Premium A+。
+- Basic 与 Premium 都支持 Comparison；实际模块与权限必须在当前账户确认。
+
+Source: Amazon A+ Content Design Guide / A+ Content official pages.
+
+这些规则在 Skill 中必须按 `PLATFORM_HARD_RULE / AMAZON_OFFICIAL_BEST_PRACTICE / ACCOUNT_DEPENDENT / CATEGORY_DEPENDENT / INTERNAL_DESIGN_STANDARD` 分类，不得把内部 Story Framework 说成 Amazon 固定版式。
