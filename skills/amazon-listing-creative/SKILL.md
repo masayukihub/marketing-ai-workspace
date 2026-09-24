@@ -46,7 +46,7 @@ description: "Amazon Listing 内部创意模块：负责页面级故事框架、
 4. **Direction Deep Dive**：把用户选中的一个方向深化为完整单张 Brief、文案和生成提示词。
 5. **Local Revision**：只修改用户指定的元素；其余事实、构图、产品外观、文案或风格保持锁定。
 
-模式的详细输入和交付契约见 [mode-contracts.md](references/mode-contracts.md)。需要输出表格、单张 Brief、提示词或评分时，读取 [output-templates.md](references/output-templates.md)。页面级规划时必须读取 [page-story-framework.md](references/page-story-framework.md)；涉及品牌介绍时读取 [brand-story-contract.md](references/brand-story-contract.md)；涉及比较时读取 [comparison-contract.md](references/comparison-contract.md)；进入视觉生产或 Whole-set Review 时读取 [copy-visual-fidelity.md](references/copy-visual-fidelity.md)。
+模式的详细输入和交付契约见 [mode-contracts.md](references/mode-contracts.md)。需要输出表格、单张 Brief、提示词或评分时，读取 [output-templates.md](references/output-templates.md)。页面级规划必须读取 [amazon-jp-page-structure-contract.md](references/amazon-jp-page-structure-contract.md) 与 [page-story-framework.md](references/page-story-framework.md)；进入生图/视觉生产前必须读取 [product-reality-contract.md](references/product-reality-contract.md)、[capability-ownership-contract.md](references/capability-ownership-contract.md)、[mechanism-visualization-contract.md](references/mechanism-visualization-contract.md) 与 [page-visual-bible.md](references/page-visual-bible.md)；涉及品牌介绍时读取 [brand-story-contract.md](references/brand-story-contract.md)；涉及比较时读取 [comparison-contract.md](references/comparison-contract.md)；进入视觉生产或 Whole-set Review 时读取 [copy-visual-fidelity.md](references/copy-visual-fidelity.md)；局部修改必须读取 [revision-freeze-contract.md](references/revision-freeze-contract.md)。
 
 ## 建立证据边界
 
@@ -57,6 +57,14 @@ description: "Amazon Listing 内部创意模块：负责页面级故事框架、
 5. 若是 SwitchBot 日本市场产品，先查询 `codex_knowledge/knowledge_manifest.json` 的最小相关单元；产品事实缺失、过期、冲突或未批准时，调用 `product-knowledge` 并核对 canonical source。
 6. 最终制作若依赖 Amazon 当前政策、尺寸或合规要求，查询 Amazon 官方最新规则。未验证时标记 `Pending Verification`，不要把示例经验写成现行规则。
 7. 仅当缺少产品外观参考会使实际出图失真，或一个关键歧义会彻底改变结果时，集中询问一次；否则基于明确假设继续。
+
+## Amazon 页面与生产前置 Gate
+
+任何正式页面规划或生图前，先建立 `Amazon Page Structure Map`，不得直接从“卖点 → 生图”。规则按 `PLATFORM_HARD_RULE / AMAZON_OFFICIAL_BEST_PRACTICE / ACCOUNT_DEPENDENT / CATEGORY_DEPENDENT / INTERNAL_DESIGN_STANDARD` 分类；动态规则在正式交付前重新查询 Amazon 官方 / Seller Central。
+
+至少识别 Title、Main Image、Secondary Gallery、Variation、Bullet Points、Offer/Buy Box 占位、Product Description、Brand Story、Basic/Premium A+、Comparison，以及账号允许时的视频/Carousel/Hotspot/Q&A。Review Site 必须区分 `AMAZON_FIDELITY_LAYER` 与 `INTERNAL_REVIEW_LAYER`。
+
+正式生图前还必须建立：`Product Reality Packet`、`Capability Ownership Matrix`、`Mechanism Visualization Level` 和 `Page Visual Bible`。缺少足够官方产品参考时，不得把近似 AI 产品图当正式 Product Layer。
 
 ## 执行工作流
 
@@ -163,9 +171,11 @@ Brand Promise
 
 正式比较必须优先回答“适合谁 / 适合什么住宅 / 为什么选它”，再给规格。不得为了填满表格虚构竞品参数、价格、No.1 或优越性。
 
-### 8. 探索不同方向
+### 8. 第一轮固定 9 个视觉方向
 
-按所选模式生成 9 或 10 个方向。每个方向必须改变故事、构图、视觉母题、用户体验或信息表达机制；只换颜色、背景或机位不算新方向。
+针对“一个卖点”的第一轮视觉探索，默认必须先输出 **9 个不同视觉解释方向**，再进入正式深化。每个方向必须改变画面母题、构图逻辑、证据呈现、用户瞬间或信息表达机制；只换颜色、背景、镜头角度或装饰不算新方向。
+
+每个方向至少包含：Direction Name、Audience Question、Core Message、Visual Mother Idea、Visual Mechanism、Amazon Placement Fit、Conversion Rationale、Risk、Deep-dive Recommendation。低保真方向板必须标注 `Concept Exploration — Not Final Artwork`。只有用户已明确选定方向、已有有效 Visual Freeze，或正在执行 Local Revision 时才可跳过。
 
 优先覆盖与产品相关的尺度感、真实使用瞬间、产品美感、类别差异、证据呈现和异议消除。不要为了凑数使用不适合产品的模板。
 
@@ -228,7 +238,11 @@ Gate：
 
 详细规则见 [copy-visual-fidelity.md](references/copy-visual-fidelity.md)。
 
-### 12. 生成实际视觉
+### 12. Product Reality / Ownership / Mechanism Gate
+
+正式生成每个 Asset 前检查产品真实性、能力归属、套装依赖、机制证据等级和 Page Visual Bible。若只知道功能结果、没有内部结构证据，只允许 `FUNCTIONAL_ILLUSTRATION`，不得虚构内部零件、线路、磁体、电池或传动结构。
+
+### 13. 生成实际视觉
 
 用户已要求实际图片或 EBC 成品，即构成生成意图，但不替代现有 Handoff/素材/Claim 审批。完整生产由主入口执行。仅在明确的九宫格探索子任务中，逐张完成概念候选后再组合 3×3 探索板；不得把九宫格当成 A+ 页面。
 
@@ -244,7 +258,7 @@ Scene Layer（AI / Stock / Lifestyle）
 
 实际生成后逐张检查产品结构、SKU、手部与场景物理关系、文案拼写、手机端可读性、视觉 Proof 和全套节奏。无法确认的视觉细节标记为 `Needs Manual QA`。
 
-### 13. Whole-set Review
+### 14. Whole-set Review
 
 除了传统的 Product Accuracy / Brand / Mobile QA，必须增加 Copy ↔ Render Fidelity Review：
 
@@ -263,7 +277,7 @@ Scene Layer（AI / Stock / Lifestyle）
 - Render 是否引入了文案中没有的新 Claim
 - Mobile 缩小时主要 Proof 是否仍可见
 
-### 14. 评分并推荐
+### 15. 评分并推荐
 
 按需要评估：CTR Potential、Instant Understanding、Differentiation、Brand Premium、Amazon Suitability、Evidence Strength、Product Accuracy 和 **Copy-Visual Fidelity**。给出 Top 3，并分别说明商业价值、主要优势、风险和需要验证的内容。
 
@@ -303,3 +317,8 @@ Scene Layer（AI / Stock / Lifestyle）
 从本入口转交的成品请求，交付前必须按 [A+ 生产交接契约](references/aplus-production-handoff.md) 分别核对 Gallery、A+、Brand Story、Series Comparison 与必要 Native Copy。使用兼容 `PRODUCT_PAGE_SPEC.json` 时运行 `scripts/aplus_delivery.py audit`，即使 renderer 中途报错也核对已落盘文件；保存原始错误，不能让文件检查覆盖原始失败。
 
 检查器只确认约定图像文件/原生字段的产物覆盖，执行可用的图像解码检查，但不是 Browser QA、Claim 批准或 Publish Gate。完整 A+ 还必须完成模块装配、全部轮播页、Native Copy、品牌/比较区绑定和实际 Desktop/Mobile 浏览器检查。任何缺口都必须在最终回答单独列出，不能只说“套图生成完成”。
+
+
+## 完整页面默认交付清单
+
+正式 Page Creative / FULL_FLOW 的审核包不能只给图片。至少输出：Amazon Page Structure Map、Whole-page Story Logic、Gallery Asset Map、A+ Module Map、Brand Story Map、Comparison Strategy、Page Visual Bible、Product Reality Packet、Capability Ownership Matrix、Copy ↔ Visual Fidelity Report、Compliance Report、Desktop / Mobile Review Preview、Production Notes、Open Risks / Pending Verification。
