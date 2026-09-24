@@ -151,3 +151,19 @@ Mobile 不是只检查文字能否读到，还要检查 Proof：
 - 关键箭头/标签是否拥挤；
 - 比较表是否转成可读堆叠/滑动策略；
 - Brand Story 是否仍有品牌层级，而不是只剩产品大图。
+
+
+## 8. Without Copy Test
+
+所有 Mechanism / Evidence / Scale / Installation / Compatibility 资产必须做遮字测试：
+
+1. 临时隐藏 H1、Support Copy、标签和数值；
+2. 只看 Scene + Product + Graphic Mechanism；
+3. 判断用户是否仍能大致理解卖点。
+
+结果：
+- `PASS`：核心 Benefit / Mechanism 仍可理解；
+- `WEAK`：只能理解主题，关键 Proof 依赖文字；
+- `FAIL`：遮字后完全无法理解，或画面表达了另一件事。
+
+品牌氛围图可以接受 WEAK；承担机制、证据、安装、适配任务的正式资产不能以 WEAK 结束。
