@@ -147,3 +147,24 @@ HTML 不存在、A+ 未挂载、只显示第一张 Slide、Brand Story 缺失、
 制作状态使用现有词汇，详细注明 NOT_STARTED、RENDER_FAILED、FILES_PRESENT、PREVIEW_NOT_ASSEMBLED 或 READY_FOR_REVIEW 的原因。图片/模块部分完成仍是 PARTIAL，不能只回“套图生成完成”。
 
 缺 Claim/素材/授权时按受影响模块保留阻塞。可执行的已批准范围继续；未批准内容不能借“内部预览”变成正式事实。Publish BLOCKED 不自动等于 EBC 没生成，EBC 文件存在也不等于可发布。
+
+
+## 9. Amazon Page Structure / Capability Gate
+
+正式生产前先读取 `amazon-jp-page-structure-contract.md`。Basic/Premium A+、Brand Story、Video、Carousel、Hotspot、Q&A、Comparison 的能力状态只能是 `CONFIRMED / UNAVAILABLE / UNKNOWN`。
+
+`UNKNOWN` 允许做结构候选，但不得标记 Amazon-ready。优先按 Premium A+ 模板规划时，也必须先确认 Premium 资格；Premium 不可用时给出降级建议，不得静默假装 Premium 已上线。
+
+## 10. Amazon Fidelity Preview
+
+最终审阅页面至少还原 Product Detail Header、Main Image / Gallery、Product Title、Bullet Points、Variation / Offer 区域占位、Brand Story、A+、Comparison 的关系。
+
+必须分成：
+- `AMAZON_FIDELITY_LAYER`
+- `INTERNAL_REVIEW_LAYER`
+
+内部审阅 UI 不得被描述成 Amazon 官方界面。
+
+## 11. 完整审核包
+
+除图片文件外，必须附：Amazon Page Structure Map、Whole-page Story Logic、Gallery Asset Map、A+ Module Map、Brand Story Map、Comparison Strategy、Page Visual Bible、Product Reality Packet、Capability Ownership Matrix、Copy ↔ Visual Fidelity Report、Compliance Report、Desktop/Mobile Review Preview、Production Notes、Open Risks/Pending Verification。
