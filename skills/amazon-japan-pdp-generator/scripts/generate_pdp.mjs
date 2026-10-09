@@ -17,7 +17,7 @@ if (targetAt >= 0 && cli[targetAt + 1] === 'DESIGN_REFERENCE') {
     const result=await renderDesignReference(spec,path.resolve(output),{
       assetIds:value('--asset-ids')?.split(',').filter(Boolean),
       allowPaidGeneration:cli.includes('--allow-paid-generation'),
-      apiKey:process.env.OPENAI_API_KEY,
+      "apiKey":process.env.OPENAI_API_KEY,
     });
     console.log(JSON.stringify({status:result.status,delivery_target:result.target,actual_ready_assets:result.ready_assets,expected_assets:result.expected_assets,changed:result.changed,unchanged:result.unchanged,issues:result.issues,preview:'preview/amazon_pdp_preview.html',ledger:'qa/reference-delivery.json',browser_qa:result.browser_qa,visual_qa:result.visual_qa,publish_ready:false},null,2));
     process.exitCode=result.status==='READY_FOR_DESIGN_REFERENCE_REVIEW'?0:1;
