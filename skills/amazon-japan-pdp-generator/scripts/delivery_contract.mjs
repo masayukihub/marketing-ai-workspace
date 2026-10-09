@@ -43,6 +43,7 @@ export function exactCopy(record) {
 // Lossless wrapping. Length and layout limits never authorise changing approved copy.
 export function fitCopy(value, width, height, { maxSize = 64, minSize = 24, lineHeight = 1.35 } = {}) {
   const input = String(value ?? '');
+  if (![width,height,maxSize,minSize,lineHeight].every(Number.isFinite) || width<=0 || height<=0 || minSize<=0 || maxSize<minSize || lineHeight<=0) throw new DeliveryError('TYPOGRAPHY_RANGE_INVALID');
   if (!input) return { lines: [], size: maxSize, input };
   for (let size = maxSize; size >= minSize; size--) {
     const lines = []; let line = ''; let used = 0;

@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { atomicWrite, assertReferenceIntake, comparisonMatrix, DeliveryError, dimensions, esc, exactCopy, safePath, safeRelative, sha256, svgCopy } from './delivery_contract.mjs';
 import { rasterAsset, resolveScene } from './delivery_scene.mjs';
 import { writeDeliveryPreview } from './delivery_preview.mjs';
+import { composeDirected } from './delivery_composition.mjs';
 const require = createRequire(import.meta.url);
 const sharp = require('sharp');
 const READY = 'FILES_READY_FOR_REFERENCE_REVIEW';
@@ -87,12 +88,12 @@ function composeComparison(asset,spec,dim) {
   values.forEach((row,ri)=>row.forEach((value,ci)=>{
     const x=margin+ci*cellW,y=top+ri*rowH;
     svg+=`<rect x="${x}" y="${y}" width="${cellW}" height="${rowH}" fill="${ri===0?'#edf1f4':ri%2?'#ffffff':'#f7f8fa'}" stroke="#d6dbe0"/>`;
-    svg+=svgCopy(value,box(x+cellW*.07,y+rowH*.1,cellW*.86,rowH*.78),{maxSize:Math.min(34,w*.023),minSize:18,weight:ri===0?700:500});
+    svg+=svgCopy(value,box(x+cellW*.07,y+rowH*.1,cellW*.86,rowH*.78),{maxSize:Math.max(18,Math.min(34,w*.023)),minSize:18,weight:ri===0?700:500});
   }));
   return svg;
 }
 
-export function composeAsset(asset,prepared,spec,dim) {
+export function composeAsset(asset,prepared,spec,dim,viewport='desktop') {
   const {width:w,height:h}=dim,main=asset.record.template_id==='P-MAIN-OFFICIAL' || asset.record.role==='main_image';
   const background=spec.delivery?.visual_bible?.background || '#f5f3ef';
   if (!/^#[A-Fa-f0-9]{6}$/u.test(background)) throw new DeliveryError('INVALID_PALETTE');
@@ -103,6 +104,8 @@ export function composeAsset(asset,prepared,spec,dim) {
     if (copy.headline || copy.body || copy.conditions.length) throw new DeliveryError('MAIN_IMAGE_COPY_NOT_ALLOWED');
     if (prepared.length!==1 || !prepared[0].product) throw new DeliveryError('MAIN_IMAGE_PRODUCT_REQUIRED');
     body+=image(prepared[0].product,w*.055,h*.055,w*.89,h*.86);
+  } else if (asset.record.composition) {
+    body+=composeDirected(asset,prepared,dim,viewport);
   } else if (prepared.length>1) {
     // Each content unit remains present: no units.slice(0,3) or first-unit-only copy.
     if (prepared.length>4) throw new DeliveryError('MULTI_UNIT_LAYOUT_REQUIRES_SPLIT',asset.id);
@@ -138,7 +141,7 @@ export function composeAsset(asset,prepared,spec,dim) {
     body+=svgCopy(copy.headline,box(tx,ty,tw,compact?h*.13:h*.25),{maxSize:Math.min(84,w*.055),minSize:Math.min(32,w*.035),weight:750});
     body+=svgCopy(copy.body,box(tx,ty+(compact?h*.15:h*.29),tw,compact?h*.17:h*.27),{maxSize:Math.min(42,w*.026),minSize:Math.min(24,w*.023)});
     const conditions=copy.conditions.join('\n');
-    body+=svgCopy(conditions,box(tx,compact?h*.85:h*.77,tw,compact?h*.075:h*.14),{maxSize:Math.min(28,w*.02),minSize:18});
+    body+=svgCopy(conditions,box(tx,compact?h*.85:h*.77,tw,compact?h*.075:h*.14),{maxSize:Math.max(18,Math.min(28,w*.02)),minSize:18});
     }
   }
   body+=`<rect x="0" y="${h-footer}" width="${w}" height="${footer}" fill="#17212b"/><text x="${margin}" y="${h-footer*.32}" fill="#fff" font-family="sans-serif" font-size="${Math.min(22,footer*.45)}">DESIGN REFERENCE — NOT APPROVED FOR PUBLICATION · ${esc(asset.id)}</text>`;
@@ -158,7 +161,7 @@ async function renderOne(asset,spec,root,options) {
   if (asset.family!=='comparison') for (const unit of asset.record.units?.length?asset.record.units:[asset.record]) prepared.push(await prepareUnit(root,unit,asset,spec,options));
   const views=asset.family==='gallery'?['desktop']:['desktop','mobile'];
   const paths=views.map(view=>({view,...outputPaths(asset,view==='mobile')}));
-  const fingerprint=sha256(JSON.stringify({record:asset.record,bible:spec.delivery.visual_bible,comparison:asset.family==='comparison'?spec.comparison:null,source_hashes:prepared.map(e=>[e.product?.hash,e.scene?.hash]),target:'DESIGN_REFERENCE',runtime:1}));
+  const fingerprint=sha256(JSON.stringify({record:asset.record,bible:spec.delivery.visual_bible,comparison:asset.family==='comparison'?spec.comparison:null,source_hashes:prepared.map(e=>[e.product?.hash,e.scene?.hash]),target:'DESIGN_REFERENCE',runtime:2}));
   const old=options.previous?.[asset.id];
   if (old?.fingerprint===fingerprint && old.status===READY) {
     const actual=await fileHashes(root,Object.keys(old.hashes||{}));
@@ -167,7 +170,7 @@ async function renderOne(asset,spec,root,options) {
   const staged=[];
   for (const output of paths) {
     const dim=dimensions(asset.record,asset.family,output.view==='mobile');
-    const svg=composeAsset(asset,prepared,spec,dim);
+    const svg=composeAsset(asset,prepared,spec,dim,output.view);
     let pipeline=sharp(Buffer.from(svg),{limitInputPixels:40000000});
     const extension=path.extname(output.raster).toLowerCase();
     pipeline=extension==='.png'?pipeline.png():extension==='.webp'?pipeline.webp({quality:95}):pipeline.jpeg({quality:95,chromaSubsampling:'4:4:4'});
@@ -213,7 +216,7 @@ async function renderReferenceRun(spec,root,options={}) {
   const nativeHash=sha256(JSON.stringify(graph.modules.filter(m=>m.kind==='native').map(m=>m.record)));
   if(selection && previousLedger && previousLedger.visual_bible_sha256!==bibleHash) throw new DeliveryError('LOCKED_VISUAL_BIBLE_CHANGED');
   if(selection && previousLedger && previousLedger.native_sha256!==nativeHash) throw new DeliveryError('LOCKED_NATIVE_CONTENT_CHANGED');
-  const ledger={page_envelope_sha256:envelopeHash,visual_bible_sha256:bibleHash,native_sha256:nativeHash,runtime_version:'1.0',target:'DESIGN_REFERENCE',input_sha256:inputHash,assets:{},issues:[...graph.issues],changed:[],unchanged:[],unexpected_drift:[],publish_ready:false,browser_qa:'NOT_RUN',visual_qa:'NOT_RUN'};
+  const ledger={page_envelope_sha256:envelopeHash,visual_bible_sha256:bibleHash,native_sha256:nativeHash,runtime_version:'1.1',target:'DESIGN_REFERENCE',input_sha256:inputHash,assets:{},issues:[...graph.issues],changed:[],unchanged:[],unexpected_drift:[],publish_ready:false,browser_qa:'NOT_RUN',visual_qa:'NOT_RUN'};
   const persist=()=>atomicWrite(root,LEDGER,JSON.stringify(ledger,null,2));
   for (const asset of graph.assets) {
     const selected=!selection || selection.has(asset.id) || selection.has(asset.parent);

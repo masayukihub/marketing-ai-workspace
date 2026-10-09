@@ -18,7 +18,7 @@ node skills/amazon-listing-creative/tests/aplus_runtime_smoke.mjs
 
 node skills/amazon-japan-pdp-generator/tests/production_safety_regression.mjs
 node skills/amazon-japan-pdp-generator/tests/reference_system_regression.mjs
-node --test skills/amazon-japan-pdp-generator/tests/delivery_runtime_regression.mjs
+node --test skills/amazon-japan-pdp-generator/tests/delivery_runtime_regression.mjs skills/amazon-japan-pdp-generator/tests/delivery_composition_regression.mjs
 if [[ "${CI:-}" == "true" ]]; then
   (cd skills/amazon-japan-pdp-generator && npx playwright install --with-deps chromium)
   node skills/amazon-japan-pdp-generator/tests/delivery_browser_regression.mjs
