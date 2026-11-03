@@ -1,6 +1,6 @@
 # GTM 增量更新与审核报告
 
-状态：`LOCAL_REVIEW_PIPELINE`。`gtm_sync.py` 负责三源采集后的规范化、差异与报告；独立的 `mastergo_read.py` 提供限定范围的只读采集。尚未部署云端无人值守采集，不调用飞书、MasterGo、GitHub 写 API 或批准产品事实。
+状态：`CLOUD_DEPLOYMENT_PREPARATION`。`gtm_sync.py` 负责采集后的规范化、差异与报告；`cloud/` 增加飞书云端只读采集、加密状态和脱敏草稿 PR，详见[云端配置与验收](cloud/README.md)。生产周更仍须云身份、源权限、默认分支部署和真实运行验收；代码测试通过不能视为已跑通。独立的 `mastergo_read.py` 保留既有接入，当前不阻塞飞书周更。
 
 沿用 [Project Memory Sync](../project-memory-sync/README.md)、[GTM 周度节奏](../../docs/workflow/GTM_WEEKLY_OPERATING_RHYTHM.zh-CN.md) 和 [ChatGPT 读取契约](../../chatgpt/PROJECT_INSTRUCTIONS.md)。`project-context-resolver` 仍负责项目解析；Product Knowledge、Project Memory、Decision、Manifest 保持各自原有职责。
 
