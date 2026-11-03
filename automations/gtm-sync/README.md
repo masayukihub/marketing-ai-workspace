@@ -1,6 +1,6 @@
 # GTM 增量更新与审核报告
 
-状态：`CLOUD_DEPLOYMENT_PREPARATION`。`gtm_sync.py` 负责采集后的规范化、差异与报告；`cloud/` 增加飞书云端只读采集、加密状态和脱敏草稿 PR，详见[云端配置与验收](cloud/README.md)。生产周更仍须云身份、源权限、默认分支部署和真实运行验收；代码测试通过不能视为已跑通。独立的 `mastergo_read.py` 保留既有接入，当前不阻塞飞书周更。
+状态：`CLOUD_DEPLOYED_AUTH_PENDING`。[PR #25](https://github.com/masayukihub/marketing-ai-workspace/pull/25) 已合并至默认分支，云端定时工作流已注册；首次 main 运行在缺少飞书应用凭据的配置检查处停止，未读取来源。`gtm_sync.py` 负责规范化、差异与报告；`cloud/` 提供飞书只读采集、加密状态和脱敏草稿 PR，详见[云端配置与验收](cloud/README.md)。仍须补齐云身份、源权限、Actions 创建 PR 权限及真实采集验收。独立的 `mastergo_read.py` 保留既有接入，不阻塞飞书周更。
 
 沿用 [Project Memory Sync](../project-memory-sync/README.md)、[GTM 周度节奏](../../docs/workflow/GTM_WEEKLY_OPERATING_RHYTHM.zh-CN.md) 和 [ChatGPT 读取契约](../../chatgpt/PROJECT_INSTRUCTIONS.md)。`project-context-resolver` 仍负责项目解析；Product Knowledge、Project Memory、Decision、Manifest 保持各自原有职责。
 

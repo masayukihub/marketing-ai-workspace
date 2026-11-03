@@ -93,11 +93,33 @@ def test_runtime_verifier_statuses_are_fail_closed(tmp_path: Path):
     assert verify_runtime(workspace, lock_path, codex_home)["status"] == "RUNTIME_DRIFT"
 
 
-def test_sync_apply_is_blocked_outside_clean_main():
-    lock = json.loads((ROOT / "runtime/skill-lock.json").read_text(encoding="utf-8"))
-    reasons = sync_preconditions(ROOT, lock)
+def test_sync_apply_is_blocked_outside_clean_main(tmp_path: Path):
+    workspace = tmp_path / "repo"
+    workspace.mkdir()
+    subprocess.run(["git", "init", "-q", "--initial-branch=main"], cwd=workspace, check=True)
+    subprocess.run(
+        ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+         "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-qm", "init"],
+        cwd=workspace,
+        check=True,
+    )
+    lock = {"skills": []}
+    assert sync_preconditions(workspace, lock) == []
 
-    assert "SYNC_REQUIRES_MAIN_BRANCH" in reasons
+    subprocess.run(["git", "checkout", "-qb", "feature/test-sync-guard"], cwd=workspace, check=True)
+    assert sync_preconditions(workspace, lock) == ["SYNC_REQUIRES_MAIN_BRANCH"]
+
+    draft = workspace / "untracked-draft.txt"
+    draft.write_text("pending changes\n", encoding="utf-8")
+    assert set(sync_preconditions(workspace, lock)) == {
+        "SYNC_REQUIRES_MAIN_BRANCH", "SYNC_REQUIRES_CLEAN_WORKTREE",
+    }
+
+    subprocess.run(["git", "checkout", "-q", "main"], cwd=workspace, check=True)
+    assert sync_preconditions(workspace, lock) == ["SYNC_REQUIRES_CLEAN_WORKTREE"]
+
+    draft.unlink()
+    assert sync_preconditions(workspace, lock) == []
 
 
 def test_sync_replaces_legacy_symlink_but_preserves_its_source(tmp_path: Path):
