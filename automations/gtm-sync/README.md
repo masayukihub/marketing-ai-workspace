@@ -1,6 +1,6 @@
 # GTM 增量更新与审核报告
 
-状态：`LOCAL_REVIEW_PIPELINE`。这是三源采集后的规范化、差异与报告 runtime；不是云端无人值守采集器，不会自动调用飞书、MasterGo、GitHub 写 API 或批准产品事实。
+状态：`LOCAL_REVIEW_PIPELINE`。`gtm_sync.py` 负责三源采集后的规范化、差异与报告；独立的 `mastergo_read.py` 提供限定范围的只读采集。尚未部署云端无人值守采集，不调用飞书、MasterGo、GitHub 写 API 或批准产品事实。
 
 沿用 [Project Memory Sync](../project-memory-sync/README.md)、[GTM 周度节奏](../../docs/workflow/GTM_WEEKLY_OPERATING_RHYTHM.zh-CN.md) 和 [ChatGPT 读取契约](../../chatgpt/PROJECT_INSTRUCTIONS.md)。`project-context-resolver` 仍负责项目解析；Product Knowledge、Project Memory、Decision、Manifest 保持各自原有职责。
 
@@ -106,7 +106,7 @@ safe manifest 只允许写入本模块 `runs/*.json`。它只包括已存在的�
 
 ## Schedule / Credentials / Failure Handling
 
-本模块不安装 schedule、不持有凭据、不联网。每周运行由后续 Codex 或云端任务调用；部署前必须验证实际目录、访问权限、机器可用认证、续期、网络、失败重试和连续两次端到端结果。主机休眠、缺少 adapter 或凭据不能显示为成功。
+`gtm_sync.py` 不安装 schedule、不持有凭据、不联网。每周运行由后续 Codex 或云端任务调用；部署前必须验证实际目录、访问权限、机器可用认证、续期、网络、失败重试和连续两次端到端结果。主机休眠、缺少 adapter 或凭据不能显示为成功。
 
 - 任一来源失败、遗漏或截断，总状态为 `PARTIAL`；其他成功来源的结果保留。失败来源的 `last_successful_sync` 不前移，旧证据保留读取时间。
 - safe manifest 的错误码只允许 `PUBLIC_ERRORS` 中的固定枚举；未知短码保留在私有报告，导出统一为 `SOURCE_READ_ERROR`，避免把识别信息藏在错误码中上传。
@@ -114,3 +114,44 @@ safe manifest 只允许写入本模块 `runs/*.json`。它只包括已存在的�
 - 每个状态目录使用排他锁，避免并发覆盖；进程异常退出留下锁时，先确认原进程结束再人工移除 `.run.lock`，禁止无检查自动抢锁。
 - 报告和 manifest 原子写入，最后提交私有 state；如 I/O 中断，本轮输入可重跑。完整私有 state 包含历史和按 run_id 缓存的报告，应依内部保留策略维护，不能当作正式事实库。
 - 一份 safe manifest 的 COMPLETE/PARTIAL 不等于 GitHub main 上项目状态已经更新。ChatGPT 必须同时显示正式 `state_as_of`、最新采集覆盖及待审核提案。
+
+## MasterGo 最小只读采集
+
+`mastergo_read.py` 使用 Python 标准库和系统默认 TLS 验证，只允许 `https://mastergo.com/mcp/page-layers` 与 `/mcp/dsl` 的 GET 请求，所有重定向均拒绝。不安装或执行官方 npm 包，不请求导出图片、评论、历史版本、C2D 或写入端点。客户端只读不代表个人令牌本身具有只读权限。
+
+协议核对依据：[官方 HTTP 实现](https://github.com/mastergo-design/mastergo-magic-mcp/blob/db86920ba06c4accdd6118396534e8c4c3b520cf/src/utils/api.ts)、[页面目录说明](https://github.com/mastergo-design/mastergo-magic-mcp/blob/db86920ba06c4accdd6118396534e8c4c3b520cf/src/tools/get-page-layers.ts)，固定 commit `db86920ba06c4accdd6118396534e8c4c3b520cf`。两端点参数均为 `fileId`、`layerId`；目录使用已登记页面 ID，DSL 使用显式登记节点 ID。目录的 `partial` 与数量差异保留为截断；没有公开目录分页参数，不猜游标。HTTP 404 可能表示端点未部署，不能直接认定文件不存在。
+
+凭据优先读取 `MASTERGO_ACCESS_TOKEN` 环境变量；变量缺失或为空时，在 macOS 只读查找已存在的钥匙串通用密码条目：
+
+- 服务 / 名称：`marketing-ai-workspace.mastergo`
+- 账户：`gtm-sync`
+- 密码：用户在“钥匙串访问”GUI 中手工保存的个人令牌
+
+脚本不创建钥匙串条目，不输出令牌，不将令牌放入命令行参数或文件；查询仅捕获到内存。钥匙串不可访问或未配置时输出 `NOT_CONFIGURED`，不发网络请求。其他系统使用调度器 Secrets 注入环境变量。实际文件权限、席位与令牌可用性仍需账户实测；不自动刷新或扩大权限。
+
+在仓库外创建权限 `600` 的私有登记文件。以下仅为合成结构，真实 file/page/node ID 不进入 Git；只能登记已授权的精确范围：
+
+```json
+{
+  "schema_version": 1,
+  "sources": [{
+    "source_id": "synthetic-mastergo",
+    "registered_scope_id": "synthetic-mastergo-v1",
+    "file_id": "123",
+    "page_id": "1:1",
+    "node_ids": ["2:2"]
+  }]
+}
+```
+
+`node_ids: []` 只读取已登记页面目录，不追踪目录返回的节点、不自动发现其他页面。改变文件、页面或节点集合，应使用重新审阅的范围版本，不能静默改写旧合同。
+
+```bash
+python3 automations/gtm-sync/mastergo_read.py \
+  --registry /ABSOLUTE/PRIVATE/mastergo-registry.json \
+  --output-dir /ABSOLUTE/PRIVATE/new-mastergo-capture
+```
+
+输出目录必须是仓库外的新目录，权限 `700`；响应与 `collection.json` 为 `600`，包含私有来源 ID、响应 hash、截断及采集元数据，不生成 Git manifest。响应中若回显当前令牌会被替换；HTTP 错误正文不持久化。没有可靠修改时间契约，`source_as_of` 始终为 null。
+
+`capture_success` 只表示该次请求通过支持的响应形状检查。DSL 仅保守接受 `nodes` 含请求根节点 ID 的子集；未知形状保留原响应供私有核对并报失败，不能声称已支持所有官方返回。即使目录和节点 DSL 均成功，来源总状态仍为 `partial`：本版不验证完整文案、图片与审批，也不提取语义观察。每次最多读取登记的 20 个来源、每源 100 个节点，每响应限制 20 MiB；超限不重试大容器、不扩大范围。`collection.json` 的 `sources` 可经受控编排并入 runtime 输入，语义抽取和审核仍是独立步骤。上线前还需用真实账户完成首次及后续独立采集验收。

@@ -1,19 +1,19 @@
 {
   "schema_version": 1,
-  "run_ref": "ref-b841c8d67c8ede36f6fa",
+  "run_ref": "ref-e9d1088b4221cb83a9aa",
   "project_id": null,
-  "run_type": "BASELINE",
+  "run_type": "INCREMENTAL",
   "scope_type": "CANDIDATE_NOT_BOOTSTRAPPED",
-  "generated_at": "2026-11-03T15:41:15+08:00",
+  "generated_at": "2026-11-03T16:03:18+08:00",
   "collection_status": "PARTIAL",
   "formal_state_updated": false,
   "approval_status": "NOT_EVALUATED",
   "counts": {
-    "added": 20,
+    "added": 8,
     "changed": 0,
     "withdrawn": 0
   },
-  "current_observation_count": 20,
+  "current_observation_count": 28,
   "sources": [
     {
       "evidence_ref": "ref-080b4c62cad656dc87d6",
@@ -117,7 +117,7 @@
       "status": "not_configured",
       "coverage_complete": false,
       "truncated": false,
-      "last_attempt_at": "2026-11-03T15:39:37.293336+08:00",
+      "last_attempt_at": "2026-11-03T08:02:08.616872+00:00",
       "last_successful_sync": null,
       "source_as_of": null,
       "last_successful_source_as_of": null,
@@ -126,14 +126,14 @@
     {
       "evidence_ref": "ref-345f3ac6b1321ca75da0",
       "kind": "feishu_chat",
-      "status": "not_configured",
-      "coverage_complete": false,
+      "status": "success",
+      "coverage_complete": true,
       "truncated": false,
-      "last_attempt_at": "2026-11-03T15:41:15+08:00",
-      "last_successful_sync": null,
+      "last_attempt_at": "2026-11-03T15:59:31.964521+08:00",
+      "last_successful_sync": "2026-11-03T15:59:31.964521+08:00",
       "source_as_of": null,
       "last_successful_source_as_of": null,
-      "error_code": "ADAPTER_NOT_CONFIGURED"
+      "error_code": null
     }
   ]
 }
