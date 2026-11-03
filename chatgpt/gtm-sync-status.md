@@ -25,6 +25,8 @@
 
 已验证本地“实际读取→私有规范化→增量审核报告→脱敏更新提案”。[Runtime说明](../automations/gtm-sync/README.md)包含重跑、失败、编辑/撤回、范围绑定和隐私边界。
 
-2026-11-03 用户选择云端运行，当前阶段优先飞书产品资料与重点 GTM 群；MasterGo 沿用既有权限并延后接入，不阻塞本阶段。[云端工作流](../.github/workflows/gtm-cloud-weekly.yml)和[部署说明](../automations/gtm-sync/cloud/README.md)已加入提案：GitHub 云 runner → 指定飞书应用只读采集 → 私有加密报告/状态 → 脱敏草稿 PR，计划每周一北京时间09:15。
+2026-11-03 用户选择云端运行，当前阶段优先飞书产品资料与重点 GTM 群；MasterGo 沿用既有权限并延后接入，不阻塞本阶段。[PR #25](https://github.com/masayukihub/marketing-ai-workspace/pull/25) 已合并至 main；[云端工作流](../.github/workflows/gtm-cloud-weekly.yml)已注册，每周一北京时间09:15执行。流程为 GitHub 云 runner → 指定飞书应用只读采集 → 私有加密报告/状态 → 脱敏草稿 PR，详见[部署说明](../automations/gtm-sync/cloud/README.md)。
 
-每周生产任务尚未启用：仍需云端飞书身份与来源 ACL、Actions 草稿 PR 权限、默认分支部署及连续真实采集验收。分支 CI、离线模拟、单次本机读取或缓存重放均不算真实云端采集成功。云端使用独立飞书范围与新基线，不能把旧手工 manifest 的结果移作云端成功记录。失败时保留PARTIAL，不改写成功水位或正式事实。
+当前状态为 `CLOUD_DEPLOYED_AUTH_PENDING`。[首次 main 云运行](https://github.com/masayukihub/marketing-ai-workspace/actions/runs/41604670106)通过环境与离线测试，在配置检查处停止：`FEISHU_APP_ID` 和 `FEISHU_APP_SECRET` 尚未配置，未执行真实飞书读取、生成云端 checkpoint 或更新 PR。仍需云身份与来源 ACL、Actions 草稿 PR 权限，以及连续两次真实采集验收。
+
+分支 CI、离线模拟、单次本机读取或缓存重放均不算真实云端采集成功。云端使用独立飞书范围与新基线，不能把旧手工 manifest 的结果移作云端成功记录。失败时保留PARTIAL，不改写成功水位或正式事实。
