@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "run_ref": "ref-38765a2cc116096e259c",
+  "project_id": "s30-mini",
+  "run_type": "BASELINE",
+  "scope_type": "FORMAL_PROJECT",
+  "generated_at": "2026-11-03T15:30:06+08:00",
+  "collection_status": "PARTIAL",
+  "formal_state_updated": false,
+  "approval_status": "NOT_EVALUATED",
+  "counts": {
+    "added": 33,
+    "changed": 0,
+    "withdrawn": 0
+  },
+  "current_observation_count": 33,
+  "sources": [
+    {
+      "evidence_ref": "ref-48c88853b92478ffb15c",
+      "kind": "feishu_chat",
+      "status": "success",
+      "coverage_complete": true,
+      "truncated": false,
+      "last_attempt_at": "2026-11-03T15:23:16.493554+08:00",
+      "last_successful_sync": "2026-11-03T15:23:16.493554+08:00",
+      "source_as_of": null,
+      "last_successful_source_as_of": null,
+      "error_code": null
+    },
+    {
+      "evidence_ref": "ref-2893a4f187499dc9f926",
+      "kind": "feishu_docx",
+      "status": "success",
+      "coverage_complete": true,
+      "truncated": false,
+      "last_attempt_at": "2026-11-03T15:23:17.078608+08:00",
+      "last_successful_sync": "2026-11-03T15:23:17.078608+08:00",
+      "source_as_of": null,
+      "last_successful_source_as_of": null,
+      "error_code": null
+    },
+    {
+      "evidence_ref": "ref-3d034132c66500a06320",
+      "kind": "feishu_sheet",
+      "status": "success",
+      "coverage_complete": true,
+      "truncated": false,
+      "last_attempt_at": "2026-11-03T15:23:17.951624+08:00",
+      "last_successful_sync": "2026-11-03T15:23:17.951624+08:00",
+      "source_as_of": "2026-11-02T13:36:48.000Z",
+      "last_successful_source_as_of": "2026-11-02T13:36:48.000Z",
+      "error_code": null
+    },
+    {
+      "evidence_ref": "ref-c8cf1113df6007b9095d",
+      "kind": "feishu_sheet",
+      "status": "success",
+      "coverage_complete": true,
+      "truncated": false,
+      "last_attempt_at": "2026-11-03T15:23:18.865528+08:00",
+      "last_successful_sync": "2026-11-03T15:23:18.865528+08:00",
+      "source_as_of": "2026-10-29T01:46:38.000Z",
+      "last_successful_source_as_of": "2026-10-29T01:46:38.000Z",
+      "error_code": null
+    },
+    {
+      "evidence_ref": "ref-4f3833f4903d5872e0e8",
+      "kind": "feishu_sheet",
+      "status": "success",
+      "coverage_complete": true,
+      "truncated": false,
+      "last_attempt_at": "2026-11-03T15:25:24.458862+08:00",
+      "last_successful_sync": "2026-11-03T15:25:24.458862+08:00",
+      "source_as_of": "2026-09-03T06:06:29.000Z",
+      "last_successful_source_as_of": "2026-09-03T06:06:29.000Z",
+      "error_code": null
+    },
+    {
+      "evidence_ref": "ref-6c62026519827a33516e",
+      "kind": "feishu_docx",
+      "status": "success",
+      "coverage_complete": true,
+      "truncated": false,
+      "last_attempt_at": "2026-11-03T15:30:06+08:00",
+      "last_successful_sync": "2026-11-03T15:30:06+08:00",
+      "source_as_of": null,
+      "last_successful_source_as_of": null,
+      "error_code": null
+    },
+    {
+      "evidence_ref": "ref-0cdbc101a9a3f21c55c4",
+      "kind": "mastergo",
+      "status": "partial",
+      "coverage_complete": false,
+      "truncated": true,
+      "last_attempt_at": "2026-11-03T15:27:49+08:00",
+      "last_successful_sync": null,
+      "source_as_of": null,
+      "last_successful_source_as_of": null,
+      "error_code": "SOURCE_READ_ERROR"
+    }
+  ]
+}

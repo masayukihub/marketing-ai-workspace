@@ -45,6 +45,8 @@ Operator 只决定语言、路由、自动执行和审核边界，不决定产�
 5. 检查 `effective_freshness_status`、Blocker、Human Approval 与 Next Action。
 6. 根据 `operator/task-routing.yaml` 选择四个中文入口之一。
 7. 快照 commit 与最新 `main` 不一致时，先重新生成或直接读取最新 GitHub Sources。
+8. 涉及已接入 GTM 同步的项目时，读取同一 commit 下的 [`gtm-sync-status.md`](gtm-sync-status.md) 及其运行 manifest。分别报告正式 `state_as_of`、最近采集时间、逐源覆盖和待审核状态；`PARTIAL`、失败或 `source_as_of: null` 不得被解释为最新事实已核实。
+9. 同步 manifest 只含脱敏运行元数据，不能回答具体规格、卖点、日期或素材批准问题。需要时补读获授权的权威来源；无法读取时说明缺口。未合并 PR 与本地报告只属于更新提案，不替代 `main`。
 
 ### 未知或未建档项目
 

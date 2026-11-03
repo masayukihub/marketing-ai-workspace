@@ -28,3 +28,7 @@ jobs:
         run: python3 tests/validate_workspace.py --check memory
       - name: Large file guard
         run: python3 tests/validate_workspace.py --check large-files
+      - name: GTM sync privacy and incremental state tests
+        run: python3 -m pip install -r automations/gtm-sync/cloud/requirements.txt
+      - name: GTM sync unit tests
+        run: python3 -m unittest discover -s automations/gtm-sync/tests -v
