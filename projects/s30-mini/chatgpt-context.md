@@ -2,8 +2,8 @@
 snapshot_contract: chatgpt-project-context-v1
 snapshot_authority: generated_read_only_not_truth_source
 project_id: s30-mini
-current_main_commit: 2d2bea6dad5c937310b4f800b0a9cf2dd9ad9882
-generated_as_of: '2026-08-28'
+current_main_commit: d76025dca0adc815872a4422fa3e8025911927b9
+generated_as_of: '2026-11-03'
 state_as_of: '2026-08-20'
 effective_freshness_status: stale
 lifecycle_stage: validation

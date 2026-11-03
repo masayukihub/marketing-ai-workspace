@@ -9,6 +9,8 @@
 | 范围 | 正式身份 | 运行证据 | 采集状态 | 正式状态 |
 |---|---|---|---|---|
 | S30 路由 | [s30-mini](../projects/s30-mini/project.yaml)；显示名/别名更新仍待原治理流程处理 | [首轮 manifest](../automations/gtm-sync/runs/s30-pilot.json) | PARTIAL；指定飞书文本范围已读，设计来源仅部分核验 | 未修改；Manifest原有state_as_of不能被采集时间替代 |
+| Ultra Max / Vision Doorbell | [lock-ultra-max](../projects/lock-ultra-max/project.yaml)；单品与套装在私有观察中分开 | [扩展 manifest](../automations/gtm-sync/runs/lock-vision-pilot.json) | PARTIAL；指定飞书文本/表范围已读，两个设计页面未自动读取 | 未修改；不能由套装观察批准单品能力 |
+| 新品发布会候选范围 | 尚未Bootstrap，project_id为null | [候选 manifest](../automations/gtm-sync/runs/event-pilot.json) | PARTIAL；Base业务字段与设计需求文本已读，设计文件和独立群待登记 | 未创建Formal Project或Active状态 |
 
 每源的最近尝试、最近完整成功、原来源时间与覆盖结果见 manifest。`source_as_of: null` 表示未知，不得用 `generated_at` 补齐。`success` 只表示登记的读取范围成功；设计稿存在、源文档有新内容和报告生成成功均不等于产品/商业/素材获批。
 
