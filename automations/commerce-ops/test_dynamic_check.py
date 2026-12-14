@@ -1,5 +1,6 @@
 from pathlib import Path
 import sys
+import os
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -33,6 +34,8 @@ class DynamicTests(unittest.TestCase):
     def test_real_render(self):
         out = dc.run(HTML, CASES)
         if out["status"] == "blocked":
+            if os.environ.get("PREVIEW_BROWSER")=="1":
+                self.fail(out["reason"])
             self.skipTest(out["reason"])
         self.assertEqual(out["status"], "passed", out)
         self.assertEqual([r["width"] for r in out["widths"]], [1440, 390])
