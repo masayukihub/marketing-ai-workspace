@@ -1,6 +1,6 @@
 interface:
   display_name: Amazon 手机端预览
-  short_description: 用现有商品图生成日亚手机预览，支持单图替换、飞书轻量版与图序核验
+  short_description: 用现有商品图生成日亚手机预览，支持单图及多图替换、飞书轻量版与图序核验
   default_prompt: 用 $amazon-generic-mobile-preview 把这组日亚商品图和 A+ 做成 375px 手机预览，给我飞书轻量版，并核对图序和显示效果。
   icon_small: assets/icon.svg
   icon_large: assets/icon.svg

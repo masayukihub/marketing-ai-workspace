@@ -1,38 +1,22 @@
 ---
 name: jp-commerce-content-flow
-description: 将产品营销资料、Product Knowledge、飞书来源、Commerce Insight Pack与官方素材转化为日本Amazon/日本电商的商品图组、Gallery、A+/EBC、Listing文案、视觉方向、单张深化、完整Content Review HTML、移动端预览与交付QA。Use when the user asks for Amazon Japan PDP Generator, Amazon Listing Creative, JP Commerce Creative Flow, 日本Amazon页面, 日亚商品图, A+, Gallery, Listing文案, 电商视觉稿, Content Review HTML, “继续下一步”, low-cost MVP, or local revision of an approved asset. 这是用户唯一的内容生成入口；默认用中文解释进度，内部路由研究、规划、创意、生产、验证和交付，不要求用户手动选择旧 Skill。
+description: 规划或创作日本电商商品详情页、日亚 Listing、Gallery、A+／EBC、单张商品图与正式内容评审 HTML，兼容 Amazon Japan PDP Generator、Amazon Listing Creative、JP Commerce Creative Flow。只在已明确的商品页项目中接续“下一步”。已有图仅替换预览交给 Amazon 手机预览。普通官网、Shopify 改版、邮件、无载体的日语润色不触发。
 ---
 
 # 日本电商内容生成
 
-把原先分散的 `Amazon Japan PDP Generator`、`Amazon Listing Creative` 与 `JP Commerce Creative Flow` 合并为一个用户入口。旧能力保留为内部模块，不再让用户判断调用顺序。
+先定位用户要改变的成品。原项目、品牌和已确认内容优先。仅“继续”时，依据正在讨论的任务判断，不把官网改版、邮件、视频项目切换为日亚 Listing。
 
 ## 按范围启动
 
-- 单句润色、翻译、标题压缩只处理给定材料，保留原数字、条件和命名。涉及新主张、促销、项目状态或正式资产时再走对应核验。
-- 给现有商品图做手机预览或只换某图位时，优先复用当前工程。可调用已安装的 `amazon-generic-mobile-preview`，按 [验收要求](references/output-contract.md) 分开报告预览和正式交付。只修改指定范围，无需重新策划。
-- 对其他内容生产和正式项目任务执行以下步骤。
+- 只翻译或压缩现有文案，直接给可用日语。保留型号、限定、数字与已有命名，不启动整套制作。出现新主张、价格或正式素材时只核对相关来源。
+- 用户给了新图只要求替换预览或检查手机效果，交给 $amazon-generic-mobile-preview 处理现有工程。要重做图里的信息、文案或构图时由本入口负责，改好后才按需交给预览。既有图位与素材 ID 分开核对，不顺带改同款其他页面。
+- 只要创意方向，按要求给数量。没有指定时优先给一个推荐方案和两个真正不同的备选，说明主卖点、实拍动作或证明、构图和风险。已锁定方向直接深化，除非用户明确要发散。
+- 需要完整交付时按下述阶段走。把用户已给的日版资料、来源版本、渠道、型号、套装、确认状态和未决项作为同一组依据。对照旧版时只列变化及受影响图位，证据更新才重新打开相应结论。
 
-任务指向现有仓库项目时，先运行 `project-context-resolver`。只消费 Amazon/Design/Visual Context Package 返回的 Product Truth、Decision、Approved Claim、Visual Context/Profile/Freeze 与 Asset 指针；`project.yaml` 是导航和 Gate，`project-context.yaml` 仅是 Visual Router 输入，两者都不替代 Product Truth。
+任务指向现有仓库项目时，先运行 `project-context-resolver`。只消费 Amazon/Design/Visual Context Package 返回的 Product Truth、Decision、Approved Claim、Visual Context/Profile/Freeze 与 Asset 指针。`project.yaml` 用于导航和审批，`project-context.yaml` 仅提供视觉输入。
 
-内容生产或正式项目先读取 [capability-map.md](references/capability-map.md)、[internal-components.md](references/internal-components.md) 与 [runtime-contract.md](references/runtime-contract.md)。需要定义交付物或完成条件时再读取 [output-contract.md](references/output-contract.md)。进入 Planning、Visual Production 或继续老项目时，还必须读取 [visual-router-integration.md](references/visual-router-integration.md)。
-
-## 直接这样用
-
-```text
-使用 $jp-commerce-content-flow，读取【产品/项目】的Product Truth、已批准Claim、
-正式项目状态和视觉锁。目标渠道为【Amazon.co.jp】，本次范围为【Gallery/A+/Listing】。
-自动继承已批准决定，只执行到下一个人工审核Gate；未确认内容保持“未确认”。
-```
-
-继续老项目时不需要再写内部 Skill 名称：
-
-```text
-使用 $jp-commerce-content-flow，继续【项目名】的【资产ID/阶段】。
-只修改【明确范围】，其他已批准内容保持锁定，完成后给我审核HTML。
-```
-
-用户无需分别调用 `JP Commerce Creative Flow`、`Japan Listing Demo`、`Amazon Japan PDP Generator`、`Amazon Listing Creative` 或各个 Listing Stage；主入口按正式状态自动选择内部模块。
+按需读取[能力地图](references/capability-map.md)定位旧任务。[内部组件](references/internal-components.md)和[运行时契约](references/runtime-contract.md)用于正式项目与实际生产。进入 Planning、Visual Production 或继续既有视觉项目时读取[视觉约定](references/visual-router-integration.md)。交付与完成条件见[验收要求](references/output-contract.md)。
 
 ## 选择执行模式
 
@@ -45,7 +29,7 @@ description: 将产品营销资料、Product Knowledge、飞书来源、Commerce
 - `RESUME`：从当前正式状态继续，不从头重做。
 - `HARDEN`：验证最终文件、组装单文件HTML并完成PC/移动端QA。
 
-用户说“继续”“下一步”“go”时，读取当前项目状态并进入下一必要阶段；不要重复上一轮理论、重新发散或重做已批准资产。
+在已确定的电商商品页项目里，用户说“继续”“下一步”“go”时，读取当前项目状态并进入下一必要阶段；不要重复上一轮理论、重新发散或重做已批准资产。
 
 ## 固定流程
 
@@ -66,7 +50,7 @@ Source Intake
 
 读取用户指定的飞书、工作区、Product Knowledge、官方资料与产品素材。真实工具未返回内容时不得声称已读取。记录来源、更新时间、产品/变体/套装和适用范围。
 
-沿用本轮明确授权的范围及决定。产品事实依据有效的 Product Knowledge、当前官方来源和已批准的项目记录。接收 Campaign 的已核定活动表时按 SKU / 套装、渠道、人群、有效时段及时区核对，保留记录 ID、来源、版本、审批和限制条件，无需再次录入。本轮补充信息与正式记录不一致时逐项列出冲突，回交活动负责人或产品资料负责人。只暂停冲突项及依赖它的素材。聊天记忆、竞品页面、评论、旧生成物和 AI 推断都不能覆盖产品事实。
+沿用本轮明确授权的范围及决定。产品事实依据有效的 Product Knowledge、当前官方来源和已批准的项目记录。接收 Campaign 的已核定活动表时按 SKU / 套装、渠道、人群、有效时段及时区核对，保留记录 ID、来源、版本、审批和限制条件，无需再次录入。SwitchBot 日本有缺口时只核存疑事实及关联图位，按环境使用仓库 product-knowledge 或可用的 $jp-product-knowledge。本轮补充信息与正式记录不一致时逐项列出冲突，回交活动负责人或产品资料负责人。只暂停冲突项及依赖它的素材。聊天记忆、竞品页面、评论、旧生成物和 AI 推断都不能覆盖产品事实。
 
 ### 2. Product Truth
 
@@ -87,7 +71,7 @@ Source Intake
 
 ### 3. Commerce Insight Handoff
 
-已有 `$jp-commerce-insights` 输出时只读取其 Creative Handoff，不重复抓取全部市场资料。没有洞察且用户要求完整策略时，调用 `$jp-commerce-insights` 补齐最小必要研究。
+优先接收 $jp-commerce-insights 的 creative_handoff。来自评价的选题按 batch_id、evidence_id、型号、覆盖和引用限制追溯。仅内部的线索可以引出待证问题，不放原句、背书或承诺。没有洞察且需要研究时只补最小范围，不重复抓取或再发起商品页制作。
 
 研究结论和Claim Candidate不能自动升级为Approved Claim。
 
@@ -129,7 +113,7 @@ resolve_project
 
 ### 6. Visual Production
 
-一次只生产一个Asset ID。输入只使用已批准Handoff、当前Asset Packet、官方产品素材与批准参考，不把长篇研究、Gate术语或项目状态塞进生成提示词。
+正式制作一次只生产一个 Asset ID，按已批准的 Handoff 和当前 Asset Packet 独立验收。批量替换现有图仅属于预览。已接入 $brand-visual-director 时向其提交当前获准图位、锁定元素、素材、批准参考与文案，不传整份研究或内部审批记录。收回同一图位版本后检查与相邻图的连续性。需要手机预览时将已确认的版本、Asset ID、G/A 图位、文件及替代文字交给 $amazon-generic-mobile-preview，取回具体图位差异和实测结果，原项目统一交付。
 
 三层素材规则：
 
@@ -165,13 +149,7 @@ HTML / CSS / SVG = Graphic Layer
 
 ## 用户沟通方式
 
-默认用中文，避免把用户淹没在技术状态中。普通阶段只显示：
-
-```text
-已完成：
-待确认：
-下一步：
-```
+默认用中文，避免把用户淹没在技术状态中。优先给本轮成品或修改后的稿件，补充必要的待核项和下一步。只改一处时无需输出项目报告。
 
 只有 `BLOCKED`、`PARTIAL` 或用户要求审计时，才展开Gate、Hash、Provenance和详细状态。
 
@@ -192,3 +170,9 @@ HTML / CSS / SVG = Graphic Layer
 ## 完成条件
 
 按 [output-contract.md](references/output-contract.md) 验收。Creative Approval不等于Publish Ready；只有事实、Claim、素材授权、日文、文件、页面和移动端验证均满足当前交付范围时，才可标记完成。
+
+## 本轮验收
+
+按批准的 Asset ID 与实际展示图位复核日文、素材版本及证据。仅替换预览时只核变动位置与其余部分是否保持原样。未经实测的视口单列。
+
+正式项目的上下文缺失、过期或状态不明时，仅做只读核对、来源刷新和待审材料。只说明实际执行的检查和未决项。内部核验不授予正式写入、发送或发布权限。

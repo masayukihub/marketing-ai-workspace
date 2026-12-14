@@ -81,6 +81,21 @@ class HandoffTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 prepare(cur, old)
 
+    def test_greetings_follow_medium_and_stage(self):
+        cur, old = sample()
+        old.update(medium="video", stage="published")
+        msg = prepare(cur, old)["author"]
+        self.assertTrue(msg.startswith("動画の公開"))
+        self.assertNotIn("記事", msg)
+        self.assertNotIn("以下の点", msg)
+        cur.update(medium="script", stage="draft")
+        self.assertTrue(prepare(cur, old)["author"].startswith("台本を"))
+        cur.update(medium="post", stage="published")
+        self.assertTrue(prepare(cur, old)["author"].startswith("ご投稿"))
+        cur.update(medium="untrusted text")
+        with self.assertRaises(ValueError):
+            prepare(cur, old)
+
     def test_actor_change_requires_evidence(self):
         cur, old = sample()
         cur["items"][1].update(to_author=True, action="纠正标题", decision="请修正", basis="稿内对照",

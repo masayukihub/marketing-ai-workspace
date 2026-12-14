@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from audit_html import audit, main
+from audit_html import audit, main, template_usage
 
 
 def review(html, encoding="utf-8"):
@@ -74,6 +74,31 @@ class AuditTests(unittest.TestCase):
         <a href="https://www.amazon.co.jp.site.jp/">楽天</a>""")
         self.assertFalse(result["risks"])
         self.assertEqual(result["links"][0]["domain"], "www.amazon.co.jp")
+
+    def test_grouped_placeholders_keep_original_locations(self):
+        a = review('<a href="{{DEMO_URL}}">予約</a><a href="{{DEMO_URL}}">見る</a>')
+        b = review('<a hidden href="{{DEMO_URL}}"></a><a href="{{UNSUBSCRIBE_LINK}}">配信停止</a>')
+        groups = template_usage([a, {"error": "Missing"}, b])
+        self.assertEqual([v["variable"] for v in groups], ["DEMO_URL", "UNSUBSCRIBE_LINK"])
+        self.assertEqual([(v["file_no"], v["link_id"], v["hidden"]) for v in groups[0]["locations"]],
+                         [(1, "L1", False), (1, "L2", False), (3, "L1", True)])
+        self.assertEqual(template_usage([review('<a href="{{private_value}}">表示</a>')]), [])
+
+    def test_calendar_sources_and_missing_years(self):
+        result = review("""<div class="preheader">２０２７年１月１日（金）</div>
+         <section data-module-id="offer">2026/12/14（火）〜1/7（火）
+         <img alt="2027年2月29日（月）" src="https://cdn.site.jp/a">
+         <script>2026/12/14(火)</script><b hidden>2026/12/14(火)</b></section>""")
+        self.assertEqual(len(result["clues"]["calendar"]), 4)
+        bad = result["risks"]["weekday_mismatch"]
+        self.assertEqual([(v["expected"], v["module_id"]) for v in bad], [("月", "offer")])
+        self.assertEqual(result["risks"]["invalid_date"][0]["source"], "I1")
+        self.assertEqual([v["year"] for v in result["clues"]["calendar"] if v["day"] == 7],[None])
+
+    def test_calendar_explicit_year_wins(self):
+        with patch.object(Path, "read_bytes", return_value="1/1(木) と 2026/1/1(木)".encode()):
+            result = audit(Path("demo.html"), 2027)
+        self.assertEqual([v["year"] for v in result["risks"]["weekday_mismatch"]], [2027])
 
     def test_section_location(self):
         report = review('<section id="intro"><img src="x.png" alt=""><a href="#">予約</a></section>')

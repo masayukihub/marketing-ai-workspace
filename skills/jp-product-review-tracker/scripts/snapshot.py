@@ -3,6 +3,8 @@ import argparse
 from datetime import datetime
 import hashlib
 import json
+import re
+import unicodedata
 import sys
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
@@ -138,9 +140,67 @@ def summarize_cases(evidence):
     return out
 
 
+def usage_changes(before, now, cutoff, seen_rows, seen_cases):
+    added = now.keys() - before.keys()
+    first = sorted(added - seen_rows)
+    older, undated, originals = [], [], {}
+    for eid in first:
+        row = now[eid]
+        if not row["published_at"]:
+            undated.append(eid)
+        elif as_time(row["published_at"]) <= cutoff:
+            older.append(eid)
+        if row["relation"] == "original" and row["kind"] in {"buyer", "creator"}:
+            originals.setdefault(row["case_id"], []).append(eid)
+    # An older linked post or an edited identity cannot establish a fresh case.
+    uncertain = {now[eid]["case_id"] for eid in older}
+    uncertain.update(now[eid]["case_id"] for eid in undated
+                     if now[eid]["relation"] == "original")
+    known = {now[eid]["case_id"] for eid in now.keys() & seen_rows}
+    new = {case: ids for case, ids in originals.items()
+           if case not in seen_cases and case not in known and case not in uncertain}
+    return dict(
+        new_usage_case_count=len(new), new_usage_cases=new,
+        first_seen=first, first_seen_older=older, undated=undated,
+        reappeared=sorted(added & seen_rows),
+        known_case_originals=sorted(eid for case, ids in originals.items()
+                                    if case in seen_cases or case in known for eid in ids),
+        followups=[k for k in first if now[k]["relation"] == "followup"],
+        reposts=[k for k in first if now[k]["relation"] == "repost"],
+        questions=[k for k in first if now[k]["kind"] == "question" and now[k]["relation"] == "original"],
+        waiting=[k for k in first if now[k]["kind"] == "waiting" and now[k]["relation"] == "original"],
+        edited=sorted(k for k in now.keys() & before.keys() if now[k] != before[k]),
+        not_seen=sorted(before.keys() - now.keys()))
+
+
+def product_deltas(previous, current, cutoff, seen_rows, seen_cases, replay):
+    out = []
+    for key in sorted(previous.keys() | current.keys()):
+        old_scopes, before = previous.get(key, ({}, {}))
+        scopes, now = current.get(key, ({}, {}))
+        changes = None
+        if not scopes:
+            comparison = "not_rechecked"
+        elif replay:
+            comparison = "replay"
+        elif any(s != "complete" for s in (*scopes.values(), *old_scopes.values())):
+            comparison = "unverified"
+        elif not old_scopes:
+            comparison = "baseline" if cutoff is None else "not_comparable"
+        elif scopes.keys() != old_scopes.keys():
+            comparison = "not_comparable"
+        else:
+            comparison = "compared"
+            changes = usage_changes(before, now, cutoff, seen_rows, seen_cases)
+        out.append(dict(market=key[0], product=key[1], comparison=comparison,
+                        previous_as_of=cutoff.isoformat() if old_scopes else None, changes=changes))
+    return out
+
+
 def compare(batches):
     history = {}
     seen_ids = {}
+    seen_rows, seen_cases, previous = set(), set(), {}
     previous_time = None
     result = None
     for batch in batches:
@@ -152,24 +212,28 @@ def compare(batches):
             raise ValueError("batch id reused with different content")
         if previous_time is not None and (timestamp < previous_time or (timestamp == previous_time and not replay)):
             raise ValueError("provide snapshots in chronological order")
-        previous_time = timestamp
         seen_ids[batch_id] = data
         sources = batch.get("sources")
         if not isinstance(sources, list) or not sources:
             raise ValueError("nonempty source list required")
-        coverage, evidence, pending = [], {}, {}
+        coverage, evidence, pending, current = [], {}, {}, {}
         seen = set()
         for src in sources:
             scope, status, note, records = parse_source(src, batch_id, as_of)
             if scope in seen:
                 raise ValueError("duplicate source scope in one batch")
             seen.add(scope)
+            scopes, items = current.setdefault(scope[:2], ({}, {}))
+            scopes[scope] = status
+            items.update(records)
             for eid, item in records.items():
                 if evidence.setdefault(eid, item) != item:
                     raise ValueError("conflicting evidence across scopes")
             base = history.get(scope)
             diff = None
-            if status != "complete":
+            if replay:
+                comparison = "replay"
+            elif status != "complete":
                 comparison = "unverified"
             elif base is None:
                 comparison = "not_comparable" if history else "baseline"
@@ -196,10 +260,48 @@ def compare(batches):
         history.update(pending)
         result = dict(schema="jp-voc/1", batch_id=batch_id, as_of=as_of,
                       source_coverage=coverage, not_rechecked=missing, evidence=list(evidence.values()),
-                      product_cases=summarize_cases(evidence.values()))
+                      product_cases=summarize_cases(evidence.values()),
+                      product_deltas=product_deltas(previous, current, previous_time,
+                                                     seen_rows, seen_cases, replay))
+        seen_rows.update(evidence)
+        seen_cases.update(row["case_id"] for row in evidence.values())
+        previous, previous_time = current, timestamp
     if result is None:
         raise ValueError("no batch supplied")
     return result
+
+
+
+def check_label(value):
+    """Reject malformed labels before passing them to another task."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Invalid handoff label")
+    label = unicodedata.normalize("NFKC", value)
+    if (not re.fullmatch(r"[\w .+&!()/・,\-]{1,160}", label)
+            or re.search(r"//|\.[a-zA-Z]{2,}(?:\b|$)|\b(?:bearer|token|password|secret)\s", label, re.I)):
+        raise ValueError("Use a short internal label without links or contact details")
+
+
+def handoff(report):
+    """Select internal references only. No quotes, URLs, notes or permission grants."""
+    check_label(report["batch_id"])
+    def select(rows, *keys):
+        for row in rows:
+            for key in ("market", "product", "channel"):
+                if key in keys:
+                    check_label(row[key])
+        return [{key: row[key] for key in keys} for row in rows]
+
+    return dict(
+        schema="jp-voc-handoff/1", batch_id=report["batch_id"], as_of=report["as_of"],
+        reuse_limit="internal_only", publish_authorized=False,
+        source_coverage=select(report["source_coverage"], "market", "product", "channel",
+                               "status", "comparison", "evidence_ids"),
+        not_rechecked=select(report["not_rechecked"], "market", "product", "channel",
+                             "previous_complete_at"),
+        product_deltas=select(report["product_deltas"], "market", "product",
+                              "comparison", "previous_as_of"),
+        evidence=select(report["evidence"], "evidence_id", "kind", "relation", "state"))
 
 
 def load_batch(path):
@@ -209,12 +311,16 @@ def load_batch(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--handoff", action="store_true",
+                        help="Only internal references and coverage, without excerpts or source URLs")
     parser.add_argument("files", type=Path, nargs="+", help="JSON files oldest to newest, - for one stdin batch")
     args = parser.parse_args()
     try:
         if args.files.count(Path("-")) > 1:
             parser.error("only one stream input is allowed")
         result = compare(load_batch(path) for path in args.files)
+        if args.handoff:
+            result = handoff(result)
     except (OSError, ValueError, TypeError, OverflowError) as exc:
         parser.error(str(exc))
     sys.stdout.buffer.write((json.dumps(result, ensure_ascii=False, indent=2) + "\n").encode("utf8"))

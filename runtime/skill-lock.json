@@ -57,7 +57,7 @@
       "name": "jp-commerce-insights",
       "role": "user_entry_japan_commerce_research",
       "repository_path": "skills/jp-commerce-insights",
-      "repository_tree_hash": "269b4a39ed2d091c2de600f8b3da875d76ab5d3b9674b4edea2bc760d903274b",
+      "repository_tree_hash": "55a8ff7987f0735033f077737e1ff86dc38807907ba3caadc9c79e04dbba08b5",
       "required_runtime_files": [
         "SKILL.md",
         "agents/openai.yaml",
@@ -75,7 +75,7 @@
       "name": "jp-commerce-content-flow",
       "role": "user_entry_japan_commerce_content",
       "repository_path": "skills/jp-commerce-content-flow",
-      "repository_tree_hash": "7e86a2ad2a0a8ec1f835bfdf8575882d7d010de4feeb59c3b91908efb94a520d",
+      "repository_tree_hash": "2e0e0d5f0f8ecd6f8787da75726e7ba87d6e5c0fb611e8f048f951e3fc633760",
       "required_runtime_files": [
         "SKILL.md",
         "agents/openai.yaml",
@@ -93,13 +93,15 @@
       "name": "switchbot-japan-campaign",
       "role": "user_entry_japan_campaign",
       "repository_path": "skills/switchbot-japan-campaign",
-      "repository_tree_hash": "148eb0e8469dd632de6341243c71a849007de5aac2cba267a7d86be834e385ba",
+      "repository_tree_hash": "e1f90d587add70d03cee7c5922b41a5653c10326bcdecc26b789feb5188a5cd0",
       "required_runtime_files": [
         "SKILL.md",
         "agents/openai.yaml",
         "references/campaign-lifecycle.md",
         "scripts/campaign_check.py",
-        "references/ledger.md"
+        "references/ledger.md",
+        "scripts/sales_window.py",
+        "references/sales-window.md"
       ],
       "user_visible": true,
       "mirror_required": true,
@@ -109,7 +111,7 @@
       "name": "switchbot-japan-edm",
       "role": "user_entry_japan_edm",
       "repository_path": "skills/switchbot-japan-edm",
-      "repository_tree_hash": "3473617e89c79c7613035e1a8684fb538b812bea308c77e1b31755473a834c6e",
+      "repository_tree_hash": "80a1d74f15492af6f5506b564e68f8daeb73e4638a7b8127c5b6f8f1322088fc",
       "required_runtime_files": [
         "SKILL.md",
         "agents/openai.yaml",
@@ -124,7 +126,9 @@
         "references/design-and-copy.md",
         "scripts/design_board.py",
         "assets/design-board.html",
-        "references/design-board.md"
+        "references/design-board.md",
+        "scripts/check_campaign.py",
+        "references/campaign-check.md"
       ],
       "user_visible": true,
       "mirror_required": true,

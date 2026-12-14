@@ -11,6 +11,8 @@ python3 scripts/audit_html.py draft-A.html draft-B.html
 - 按输入顺序读取 files，先看 file、bytes、title、preview_candidates、counts，再按 links、images 和 risks 回到原位置。链接 L1、图 I1 在每封内独立编号，必须连同稿件和版本使用。行号只能辅助定位，压缩 HTML 可能整封一行。module_id 优先取 data-module-id，缺失时可能是所在 section 等的 HTML id，仅作线索。
 - title 只证明 HTML 标题。隐藏预览是候选，标题、预览、图内文案与实发件名分别核实。脚本仅识别常见内联隐藏样式，不解析所有 CSS，无法看图片像素或知道客户端最终显示。
 - risks.link_template 可能是预订、追踪或退订变量。内部模板可保留变量，正式发送前必须验证替换结果。link_temporary 为空地址、# 等，channel_mismatch 是已识别店铺名与已知域名的冲突线索。重定向终点需另核，不打开退订和交易动作。重复目标可能是同一主按钮的首尾呼应。图片按钮核对可见图字和 alt；纯装饰空 alt 合理。内嵌图可用于离线设计稿，不能由该预览断言投递成功。
+- 可见正文、预览文字和图片 alt 中常见的日语日期带星期时，查看 clues.calendar。risks.weekday_mismatch 提示星期不符，risks.invalid_date 提示日期不存在。日期与星期矛盾时依照当前活动原始依据决定改哪一个。只报告位置与日历值，不推断活动期限。只有确认全稿省略的年份一致才用 `--year 2027` 等参数补年。缺年份默认保留待核，跨年逐项核对。不识别图片像素、复杂拆行、节假日资格或实际显示状态。
+- 多份 HTML 一次输入。顶层 template_usage 按可识别的变量名汇总所有位置，file_no 从 1 开始，配合每份稿的 link_id 回看。审稿意见可按变量合并，逐版验证实际替换值。相同变量名不证明最终地址相同。退订可能是每位收件人独有的链接，不提取私人值或触发退订。未识别名称的模板仍逐项见 risks.link_template。
 - 出错记录 file 和 error，其余文件继续读取。退出码 1 表示至少一份未读成功；0 只代表文件解析完成。无法解析时按可读范围人工审。对外反馈不要粘贴私人链接、完整追踪参数和退订凭证。
 
 ## 与制作端对齐
