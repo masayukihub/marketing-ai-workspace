@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -13,9 +15,11 @@ from runtime_contract import (
     RuntimeContractError,
     compare_hashes,
     directory_file_hashes,
+    is_safe_runtime_file,
     load_skill_lock,
     repository_file_hashes,
     resolve_codex_home,
+    sha256_file,
     tree_hash,
 )
 
@@ -123,18 +127,105 @@ def verify_runtime(
     }
 
 
+def _shared_files(root: Path) -> dict[str, str]:
+    """Only compare the entry document, code and reference text. Do not follow links."""
+    if root.is_symlink() or not root.is_dir():
+        raise RuntimeContractError("INVALID_SKILL_DIRECTORY")
+    files = {}
+    for part in ("SKILL.md", "scripts", "references"):
+        item = root / part
+        if item.is_symlink():
+            raise RuntimeContractError("SYMLINK_IN_COMPARISON")
+        paths = [item] if part == "SKILL.md" else item.rglob("*")
+        for path in paths:
+            relative = path.relative_to(root).as_posix()
+            if path.is_symlink():
+                raise RuntimeContractError("SYMLINK_IN_COMPARISON")
+            if (path.is_file() and is_safe_runtime_file(relative)
+                    and path.suffix in {".md", ".py", ".js", ".mjs", ".ts", ".rb", ".sh"}):
+                files[relative] = sha256_file(path)
+    if "SKILL.md" not in files:
+        raise RuntimeContractError("MISSING_ENTRY_DOCUMENT")
+    return files
+
+
+def compare_personal(workspace: Path, root: Path) -> dict[str, Any]:
+    """An explicit, local audit. Personal entries are never treated as runtime mirrors."""
+    import yaml
+    from build_skill_inventory import skill_frontmatter
+
+    if root.is_symlink() or not root.is_dir():
+        raise RuntimeContractError("INVALID_PERSONAL_ROOT")
+    with (workspace / "inventory/skill_inventory.csv").open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    official = {row["skill_name"] for row in rows}
+    if not official or len(official) != len(rows) or not all(official):
+        raise RuntimeContractError("INVALID_SKILL_INVENTORY")
+    seen = set()
+    shared = []
+    for folder in sorted(root.glob("skill-*")):
+        doc = folder / "SKILL.md"
+        if folder.is_symlink() or not folder.is_dir() or doc.is_symlink() or not doc.is_file():
+            raise RuntimeContractError("INVALID_PERSONAL_ENTRY")
+        try:
+            name = skill_frontmatter(doc).get("name")
+        except (ValueError, yaml.YAMLError):
+            raise RuntimeContractError("INVALID_PERSONAL_METADATA") from None
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name) or name in seen:
+            raise RuntimeContractError("INVALID_OR_DUPLICATE_PERSONAL_NAME")
+        seen.add(name)
+        if name not in official:
+            continue
+        canonical = workspace / "skills" / name
+        if canonical.resolve().parent != workspace.resolve() / "skills":
+            raise RuntimeContractError("INVALID_REPOSITORY_ENTRY")
+        left = _shared_files(canonical)
+        right = _shared_files(folder)
+        shared.append({
+            "name": name,
+            "entry_matches": left["SKILL.md"] == right["SKILL.md"],
+            "changed": sum(left[k] != right[k] for k in left.keys() & right.keys()),
+            "repository_only": len(left.keys() - right.keys()),
+            "personal_only": len(right.keys() - left.keys()),
+        })
+    if not seen:
+        raise RuntimeContractError("NO_PERSONAL_ENTRIES")
+    return {
+        "verification_scope": "personal_code_and_docs_only",
+        "status": "DIFFERENCES" if any(r["changed"] or r["repository_only"] or r["personal_only"]
+                                       for r in shared) else "NO_SHARED_DIFFERENCES",
+        "shared": sorted(shared, key=lambda r: r["name"]),
+        "independent_count": len(seen - official),
+        "repository_only_count": len(official - seen),
+        "global_auto_use": False,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", default=str(ROOT))
-    parser.add_argument("--lock", default=str(DEFAULT_LOCK))
+    parser.add_argument("--lock")
+    parser.add_argument("--compare-personal", type=Path, metavar="DIR",
+                        help="Local diagnostic only. Never installs, writes or approves a mirror.")
     parser.add_argument("--codex-home")
     parser.add_argument("--repository-only", action="store_true")
     parser.add_argument("--skill", action="append", default=[])
     args = parser.parse_args()
+    workspace = Path(args.workspace).resolve()
+    if args.compare_personal is not None:
+        if args.skill or args.lock or args.repository_only or args.codex_home:
+            parser.error("--compare-personal is separate from runtime verification")
+        try:
+            report = compare_personal(workspace, args.compare_personal)
+        except (OSError, RuntimeContractError, ValueError, KeyError):
+            print(json.dumps({"status": "PERSONAL_CHECK_INCOMPLETE", "global_auto_use": False}))
+            return 2
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0
     try:
         result = verify_runtime(
-            Path(args.workspace),
-            Path(args.lock),
+            workspace,
+            Path(args.lock) if args.lock else workspace / DEFAULT_LOCK.relative_to(ROOT),
             resolve_codex_home(args.codex_home),
             repository_only=args.repository_only,
             selected_skills=set(args.skill) or None,
