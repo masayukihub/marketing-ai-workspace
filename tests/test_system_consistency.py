@@ -13,9 +13,9 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from runtime_contract import repository_file_hashes, tree_hash  # noqa: E402
+from runtime_contract import RuntimeContractError, repository_file_hashes, tree_hash  # noqa: E402
 from sync_codex_skill_mirror import apply_skill, sync_preconditions  # noqa: E402
-from verify_codex_runtime import verify_runtime  # noqa: E402
+from verify_codex_runtime import compare_personal, verify_runtime  # noqa: E402
 
 
 LOCKED_SKILLS = {
@@ -231,3 +231,93 @@ def test_consistency_artifacts_do_not_contain_absolute_machine_paths():
         if any(prefix in text for prefix in forbidden):
             offenders.append(path.relative_to(ROOT).as_posix())
     assert offenders == []
+
+
+def test_routes_inventory_and_locked_surface_agree():
+    with (ROOT / "inventory/skill_inventory.csv").open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    indexed = {row["skill_name"]: row for row in rows}
+    assert len(rows) == len(indexed)
+    lock = json.loads((ROOT / "runtime/skill-lock.json").read_text(encoding="utf-8"))
+    locked = {row["name"]: row for row in lock["skills"]}
+    assert set(locked) == {name for name, row in indexed.items() if row["runtime_locked"] == "true"}
+    for name, item in locked.items():
+        assert indexed[name]["repository_tree_hash"] == item["repository_tree_hash"]
+        assert indexed[name]["repository_path"] == item["repository_path"]
+    routing = load_yaml(ROOT / "operator/task-routing.yaml")
+    surface = load_yaml(ROOT / "runtime/skill-surface.yaml")
+    visible = {name for name, item in locked.items() if item["user_visible"]}
+    assert visible == {name for name, row in indexed.items() if row["user_visible"] == "true"}
+    assert visible == {row["skill_id"] for row in surface["user_entries"]} == set(routing["user_entries"])
+    entries = {"$" + name for name in visible}
+    for name, rule in routing["user_entries"].items():
+        assert rule["skill"] == "$" + name
+    aliases = routing["legacy_aliases"]
+    for rule in aliases.values():
+        assert rule["primary_entry"] in entries
+    for row in surface["internalized_entries"]:
+        assert aliases[row["directory_name"]]["primary_entry"] == "$" + row["canonical_entry"]
+    for rule in routing["routes"]:
+        if rule["primary_entry"].startswith("$"):
+            assert rule["primary_entry"] in entries
+        for mapping in ("context_mapping", "destination_mapping"):
+            assert set(rule.get(mapping, {}).values()) <= entries
+        for module in rule.get("internal_modules", []):
+            assert module in indexed or module in aliases or (ROOT / module).is_dir() or (ROOT / "skills" / module).is_dir()
+
+
+def test_comparison_reports_only_code_and_guide_counts(tmp_path: Path):
+    repo = tmp_path / "repo"
+    personal = tmp_path / "personal"
+    (repo / "inventory").mkdir(parents=True)
+    (repo / "inventory/skill_inventory.csv").write_text("skill_name\ndemo\ninternal\n")
+    source = repo / "skills/demo"
+    local = personal / "skill-fixture"
+    for root in (source, local):
+        (root / "scripts").mkdir(parents=True)
+        (root / "SKILL.md").write_text("---\nname: demo\n---\n")
+        (root / "scripts/run.py").write_text("# example")
+    only = personal / "skill-other"
+    only.mkdir()
+    (only / "SKILL.md").write_text("---\nname: independent-example\n---\n")
+    (local / "notes.txt").write_text("not part of comparison")
+    assert compare_personal(repo, personal)["status"] == "NO_SHARED_DIFFERENCES"
+    (local / "scripts/run.py").write_text("# edited")
+    (local / "scripts/extra.py").write_text("# additional")
+    (source / "scripts/original.py").write_text("# original")
+    result = compare_personal(repo, personal)
+    assert result["status"] == "DIFFERENCES" and not result["global_auto_use"]
+    assert result["independent_count"] == result["repository_only_count"] == 1
+    assert result["shared"] == [dict(name="demo", entry_matches=True, changed=1, personal_only=1, repository_only=1)]
+    assert all(k not in json.dumps(result) for k in ("independent-example", "fixture", "# edited", str(tmp_path)))
+
+
+def test_personal_comparison_fails_closed(tmp_path: Path):
+    from unittest import TestCase
+    (tmp_path / "inventory").mkdir()
+    (tmp_path / "inventory/skill_inventory.csv").write_text("skill_name\ndemo\n")
+    folder = tmp_path / "local"
+    folder.mkdir()
+    check = TestCase()
+    with check.assertRaises(RuntimeContractError):
+        compare_personal(tmp_path, folder)
+    for sub in ("skill-one", "skill-two"):
+        dest = folder / sub
+        dest.mkdir()
+        (dest / "SKILL.md").write_text("---\nname: extra\n---\n")
+    with check.assertRaises(RuntimeContractError):
+        compare_personal(tmp_path, folder)
+    entry = folder / "skill-two/SKILL.md"
+    entry.unlink()
+    entry.symlink_to(folder / "skill-one/SKILL.md")
+    with check.assertRaises(RuntimeContractError):
+        compare_personal(tmp_path, folder)
+
+
+def test_workspace_selects_its_own_lock(tmp_path: Path):
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/verify_codex_runtime.py"), "--workspace",
+         str(tmp_path), "--repository-only"], capture_output=True, text=True,
+    )
+    assert result.returncode == 2
+    assert "SKILL_LOCK_READ_ERROR" in json.loads(result.stdout)["error"]
