@@ -286,7 +286,12 @@ def collect(registry_path, state_dir, output_dir, now=None):
     require(not registry_path.stat().st_mode & 0o077, "REGISTRY_MUST_BE_PRIVATE")
     registry = json.loads(registry_path.read_text())
     validate(registry)
-    cutoff = (now or datetime.now(timezone.utc)).astimezone(timezone.utc).replace(microsecond=0)
+    instant = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    cutoff = instant.replace(microsecond=0)
+    # Time is evidence, not a run identifier. Preserve the replay check for a
+    # given Actions run, and avoid embedding the private scope name in the ID.
+    run_key = (["actions", os.environ["GITHUB_RUN_ID"]] if os.environ.get("GITHUB_RUN_ID")
+               else ["local", instant.isoformat()])
     state_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     require(not state_dir.stat().st_mode & 0o077, "STATE_MUST_BE_PRIVATE")
     output_dir.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -366,7 +371,7 @@ def collect(registry_path, state_dir, output_dir, now=None):
             health.append(report)
             group = source.get("project_id") or source["candidate_scope_id"]
             if group not in groups:
-                groups[group] = {"schema_version": 1, "run_id": "cloud-" + cutoff.strftime("%Y%m%dt%H%M%Sz") + "-" + group,
+                groups[group] = {"schema_version": 1, "run_id": "cloud-" + digest([run_key, group]),
                     "project_id": source.get("project_id"), "run_at": cutoff.isoformat(), "expected_source_ids": [], "sources": []}
                 if not source.get("project_id"):
                     groups[group]["candidate_scope_id"] = group
