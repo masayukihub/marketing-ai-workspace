@@ -20,9 +20,9 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 def discount_rate(msrp, price):
-    """Decimal arithmetic with standard two-decimal rounding; badge separately floors."""
-    if type(msrp) is not int or type(price) is not int or msrp <= 0 or price < 0 or price > msrp:
-        raise ProjectError("折扣需要有效 JPY 整数原价和活动价，不能使用 bool/缺失值。")
+    """First argument is the selected comparison price. Keep the old keyword for callers."""
+    if type(msrp) is not int or type(price) is not int or msrp <= 0 or price <= 0 or price > msrp:
+        raise ProjectError("折扣需要有效 JPY 正整数比较价和活动价。")
     return (Decimal(msrp - price) * 100 / Decimal(msrp)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 def _validate_project(p):
@@ -157,12 +157,16 @@ def _validate_project(p):
     discounts={}
     for ident,row in maps["offers"].items():
         path="offers."+ident
+        before=(len(errors),len(pending))
         if not isinstance(row.get("product_id"),str) or row["product_id"] not in maps["products"]: err(path+".product_id","未知产品")
         if not isinstance(row.get("channel"),str) or not row.get("channel","").strip(): err(path+".channel","渠道不能为空")
         if row.get("currency") != "JPY": err(path+".currency","本工具仅支持 JPY")
         if row.get("tax") not in ("included","excluded","unknown"): err(path+".tax","必须为 included/excluded/unknown")
         elif row.get("tax") != "included": wait(path+".tax","需要确认税込展示金额")
-        for name in ("msrp","price"):
+        legacy=not any(k in row for k in ("regular_price","discount_basis","discount_source_id"))
+        basis="msrp" if legacy else row.get("discount_basis")
+        for name in ("msrp","price","regular_price"):
+            if name=="regular_price" and name not in row and basis!=name: continue
             v=row.get(name)
             if v is None: wait(path+"."+name,"缺价；不得用 0 代替未知数")
             elif type(v) is not int or v <= 0: err(path+"."+name,"需要大于 0 的 JPY 整数；未知填 null")
@@ -175,19 +179,42 @@ def _validate_project(p):
                 if row.get("status") in ("confirmed","approved"): err(path+".status","跨渠道参考价不能标为 confirmed/approved；需该渠道正式价格证据")
                 wait(path+".reference_channel","跨渠道借用价只可用作内部占位，需本渠道确认")
         source_refs(row,path); period(row,path)
-        if type(row.get("msrp")) is int and type(row.get("price")) is int and row["msrp"] > 0 and row["price"] > 0:
-            if row["price"] > row["msrp"]: err(path+".price","活动价高于原价")
-            else:
-                calculated=discount_rate(row["msrp"],row["price"])
-                discounts[ident]={"rate_percent":str(calculated),"display_percent":((row["msrp"]-row["price"])*100//row["msrp"]),"saving_jpy":row["msrp"]-row["price"]}
-                claim=row.get("discount_percent")
-                if claim is not None:
-                    try:
-                        if isinstance(claim,bool): raise InvalidOperation()
-                        actual=Decimal(str(claim))
-                        if not actual.is_finite() or actual < 0 or actual * row["msrp"] > (row["msrp"]-row["price"])*100: err(path+".discount_percent","标称折扣率高于实际折扣，或无效")
-                    except (InvalidOperation, ValueError): err(path+".discount_percent","无效折扣率")
-        elif row.get("discount_percent") is not None: wait(path+".discount_percent","缺少价格，无法核验折扣率")
+        claim=row.get("discount_percent")
+        if legacy:
+            if claim is not None:
+                wait(path+".discount_basis","旧版仅核算 MSRP 差额，标示折扣须另核比较价及来源")
+        else:
+            if basis not in ("regular_price","msrp"):
+                wait(path+".discount_basis","须明确标示比较价为 regular_price 或 msrp")
+                continue
+            sid=row.get("discount_source_id")
+            src=maps["sources"].get(sid,{}) if isinstance(sid,str) else {}
+            if (not src or not isinstance(row.get("source_ids"),list) or sid not in row["source_ids"]
+                    or src.get("status") not in ("confirmed","approved")
+                    or not any(isinstance(src.get(k),str) and src[k].strip() for k in ("file","url"))
+                    or (src.get("status")=="approved" and
+                        (not isinstance(src.get("approval_ref"),str) or not src["approval_ref"].strip()))):
+                wait(path+".discount_source_id","标示比较价缺少本报价已核实且可追溯的来源")
+            if before!=(len(errors),len(pending)): continue
+        base,price=row.get(basis),row.get("price")
+        if type(base) is not int or type(price) is not int or min(base,price)<=0:
+            if claim is not None: wait(path+".discount_percent","缺少价格，无法核验折扣率")
+            continue
+        if price>base:
+            err(path+".price","活动价高于指定比较价")
+            continue
+        saving=base-price
+        if claim is not None:
+            try:
+                actual=Decimal(str(claim))
+                if not actual.is_finite() or not 0<=actual<=100 or actual*base>saving*100:
+                    err(path+".discount_percent","标称折扣率高于实际折扣，或无效")
+                    continue
+            except (InvalidOperation, ValueError):
+                err(path+".discount_percent","无效折扣率")
+                continue
+        discounts[ident]={"rate_percent":str(discount_rate(base,price)),"display_percent":saving*100//base,
+                          "saving_jpy":saving,"discount_basis":basis,"legacy_arithmetic_only":legacy}
     for ident,row in maps["coupons"].items():
         path="coupons."+ident
         scope(row,path); refs(row,"product_ids","products",path); source_refs(row,path); period(row,path)

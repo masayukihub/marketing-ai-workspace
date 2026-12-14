@@ -15,7 +15,7 @@
 | 列表 | 核心字段 | 用途 |
 | --- | --- | --- |
 | `products` | `name`, `model`, `color`, `bundle`, `source_ids` | 颜色与套装独立产品 ID；不适用可明确写 `none`。不靠产品名猜 SKU。 |
-| `offers` | `product_id`, `channel`, `currency: JPY`, `msrp`, `price`, `tax`, `status`, `period`, `source_ids` | 同商品同价但渠道不同，也保留独立 offer ID。 |
+| `offers` | `product_id`, `channel`, `currency: JPY`, `msrp`, `price`, `tax`, `status`, `period`, `source_ids` | 同商品同价但渠道不同，也保留独立 offer ID。比较价另记 `regular_price`、`discount_basis` 与 `discount_source_id`。 |
 | `coupons` | `code`, `amount_jpy`, `channel_scope`, `all_products`, `product_ids`, `audience`, `stacking`, `status`, `period`, `source_ids` | 记录适用对象、范围、时间和叠加规则，不推算未知券后价。 |
 | `footers` | `copy`, `source_ids` | 多封邮件引用同一个 footer；修改可准确识别所有引用者。 |
 | `issues` | `channel_scope`, `period`, `subject_options`, `modules` | 标题选项由 `subject` 和 `preheader` 组成；完整制作通常三组。 |
@@ -54,7 +54,11 @@
 
 末尾模块必须引用共用 `footer_id`，例如 `{"id":"footer","type":"footer","footer_id":"common-footer","copy":{}}`。模块引用的 offer 必须属于其 `product_ids`，且渠道在邮件 `channel_scope` 内。单篇官网／乐天接力使用 `["official", "rakuten"]`，各卡分别引用各自渠道价格；不会自动把 Amazon 价格认定为其他渠道已确认价。借用价格占位必须设置 `reference_channel`（例如官网 offer 填 `reference_channel: amazon`）并保持 `draft / tentative`；跨渠道参考价标成 `confirmed / approved` 会报错。取得对应渠道正式证据后，更新来源与价格并移除参考标记。脚本无法从未标注的数据自动判断抄价来源。若 offer 已标 confirmed/approved、来源仍为 draft/tentative，或者 approved 事实只引用 confirmed 来源，保留 `pending`；状态标签不能抬高来源可信度。
 
-价格缺失填 `null`，不得填 0。金额必须是正 JPY 整数，不接受浮点、字符串或布尔值。`tax` 为 `included / excluded / unknown`；非 included 列待确认。折扣用 Decimal 计算、百分数四舍五入到两位；整数徽标单独向下取整，例如 19.99% 不能显示 20% OFF。可填 `discount_percent` 进行核对；高于计算值报错。工具不验证 MSRP 是否满足法律或平台划线价条件。
+价格缺失填 `null`，不得填 0。金额必须是正 JPY 整数，不接受浮点、字符串或布尔值。`tax` 为 `included / excluded / unknown`，非 included 列待确认。
+
+- `msrp` 是建议零售价，`regular_price` 是同一渠道的通常价，`price` 是活动价。另记券后价，三者不得互相填补。用 `discount_basis` 指定实际标示的 `regular_price` 或 `msrp`，`discount_source_id` 指向本报价 `source_ids` 中支持该口径的已核来源。核对适用型号、渠道、税、时段与人群。以通常价比较时，建议零售价 12,000 円、通常价 10,000 円、活动价 8,000 円的折扣为 20%，节省 2,000 円。
+- 三个新增字段都没有的旧数据仍可核算 MSRP 差额，`legacy_arithmetic_only: true` 下的数字仅供内部检查。补充任一新字段后，口径或来源不明时不回退到 MSRP。来源、范围或适用条件待核时，从消费者文案中去掉比较价、折扣与节省金额，可单独展示已核活动价。
+- 工具用 Decimal 计算折扣，百分数四舍五入到两位。整数徽标单独向下取整，例如 19.99% 不能显示 20% OFF。`discount_percent` 高于未舍入值时报错。核算结果不证明比较价真实、符合平台要求或已获准对外使用。
 
 优惠 `stacking` 为 `allowed / not_allowed / unknown`。缺码、缺额、未知叠加、未确认用户范围或草稿状态列待确认。`all_products: true` 表示该券在所列渠道适用全品，并不表示跨渠道全品。产品限定券填写 `product_ids`；错误映射会被拒绝。模块有报价时，券还必须至少匹配其中一个报价渠道，不能只靠邮件级渠道交集通过。一个模块含多个渠道报价时，仍需设计层明确券对应哪一渠道；工具不计算多券组合和全套活动资格。
 

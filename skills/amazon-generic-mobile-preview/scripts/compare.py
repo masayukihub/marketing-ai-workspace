@@ -7,6 +7,8 @@ import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
+from replacements import add_replacements, replacements
+
 
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
@@ -57,44 +59,64 @@ def profile(export, only):
     for kind, count in parser.counts.items():
         if parser.indexes[kind] != set(range(count)):
             raise ValueError("Invalid source indices for " + kind)
-    if not parser.counts["G"] or only not in parser.records:
-        raise ValueError("Missing gallery or unknown slot")
-    item = parser.records[only]
-    tag = item["tag"]
-    if text.count(tag) != 1:
-        raise ValueError("Ambiguous image position")
-    # Permit only the selected source and its alt. Keep the original A+ index.
-    masked, n = re.subn(r' (src|alt)="[^"]*"', r' \1=""', tag)
-    if n != 2:
-        raise ValueError("Expected src and alt")
-    surrounding = sha(text.replace(tag, masked).encode("utf-8"))
-    return {k: v["sha256"] for k, v in parser.records.items()}, surrounding
+    targets = [only] if isinstance(only, str) else only
+    if not parser.counts["G"] or not targets:
+        raise ValueError("Missing gallery or target slots")
+    for slot in targets:
+        if slot not in parser.records:
+            raise ValueError("Unknown slot: " + slot)
+        tag = parser.records[slot]["tag"]
+        if text.count(tag) != 1:
+            raise ValueError("Ambiguous image position: " + slot)
+        # Keep each visible position's original index, even for reordered A+ modules.
+        masked, n = re.subn(r' (src|alt)="[^"]*"', r' \1=""', tag)
+        if n != 2:
+            raise ValueError("Expected src and alt: " + slot)
+        text = text.replace(tag, masked)
+    return {k: v["sha256"] for k, v in parser.records.items()}, sha(text.encode("utf-8"))
 
 
 def compare(before, after, only, expected=None):
-    old, base = profile(before, only)
-    new, updated = profile(after, only)
+    files = {only: expected} if isinstance(only, str) else only
+    targets = sorted(files)
+    old, base = profile(before, targets)
+    new, updated = profile(after, targets)
     delta = sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))
     same = base == updated
-    expected_match = None
-    if expected is not None:
-        if expected.is_symlink() or not expected.is_file():
-            raise ValueError("Expected a regular replacement file")
-        expected_match = sha(expected.read_bytes()) == new[only]
-    return {"ok": same and delta == [only] and expected_match is not False,
-            "changed": delta, "only": only, "unchanged_rest": same,
-            "matches_replacement": expected_match, "before": old, "after": new}
+    matches = {}
+    for slot, path in files.items():
+        if path is not None:
+            if path.is_symlink() or not path.is_file():
+                raise ValueError(f"{slot}: expected a regular replacement file")
+            matches[slot] = sha(path.read_bytes()) == new[slot]
+    expected_match = all(matches.values()) if matches else None
+    result = {"ok": same and delta == targets and expected_match is not False,
+              "changed": delta, "only": targets[0] if len(targets) == 1 else targets,
+              "unchanged_rest": same, "matches_replacement": expected_match,
+              "before": old, "after": new}
+    if len(targets) > 1:
+        result["matches_by_slot"] = matches
+    return result
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("before", type=Path)
     cli.add_argument("after", type=Path)
-    cli.add_argument("--only", required=True, help="Visible position, e.g. A02 or G03")
-    cli.add_argument("--expect", type=Path, help="Original replacement file")
+    group = cli.add_mutually_exclusive_group(required=True)
+    group.add_argument("--only", action="append", help="Single visible position, e.g. A02 or G03")
+    add_replacements(group)
+    cli.add_argument("--expect", type=Path, action="append", help="Original replacement file for --only")
     args = cli.parse_args()
     try:
-        result = compare(args.before, args.after, args.only, args.expect)
+        if args.replace:
+            if args.expect:
+                raise ValueError("Use --expect only with --only")
+            result = compare(args.before, args.after, replacements(args.replace))
+        else:
+            if len(args.only) != 1 or len(args.expect or []) > 1:
+                raise ValueError("For multiple files, repeat --replace SLOT=FILE")
+            result = compare(args.before, args.after, args.only[0], args.expect[0] if args.expect else None)
     except (OSError, TypeError, KeyError, ValueError) as exc:
         result = {"ok": False, "error": str(exc)}
     print(json.dumps(result, ensure_ascii=False))

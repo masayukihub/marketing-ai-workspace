@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import shutil
 
 MEASURE = """async js => {
@@ -42,14 +43,36 @@ CENTERED = """i => {
   return r && Math.abs(r.x + r.width/2 - track.x - track.width/2) <= 2 &&
          document.querySelector('[data-go="' + i + '"][aria-current="true"]');
 }"""
+IN_VIEW = """img => {
+  const r = img.getBoundingClientRect();
+  const y = (Math.max(0, r.top) + Math.min(innerHeight, r.bottom)) / 2;
+  return img.complete && img.naturalWidth > 0 &&
+         document.elementFromPoint(r.left + r.width / 2, y) === img;
+}"""
 
 
-def interact(page, count, report, prefix):
+def slot_targets(slots, gallery, aplus):
+    """Use visible order, including reordered A+ modules, as in compare.py."""
+    targets = {}
+    for name in slots:
+        if not re.fullmatch(r'[GA][0-9]+', name):
+            raise ValueError(f'Expected --slot G02 or A02, got {name}')
+        number = int(name[1:])
+        slot = f'{name[0]}{number:02}'
+        if not 1 <= number <= (gallery if name[0] == 'G' else aplus):
+            raise ValueError(f'{slot}: slot is out of range')
+        if slot in targets:
+            raise ValueError(f'Duplicate slot: {slot}')
+        targets[slot] = number - 1
+    return targets
+
+
+def interact(page, count, report, prefix, targets=None):
     checks = report['interactions']
-    def capture(state):
+    def capture(state, target=page):
         if prefix:
             path = f'{prefix}-{state}.png'
-            image = page.screenshot()
+            image = target.screenshot()
             with open(path, 'xb') as out:
                 out.write(image)
             report['screenshots'].append(path)
@@ -73,6 +96,20 @@ def interact(page, count, report, prefix):
     page.keyboard.press('Escape')
     dialog.wait_for(state='detached')
     checks['escape'] = True
+    if targets:
+        checks['slots'] = {}
+        for slot, index in targets.items():
+            checks['slots'][slot] = False
+            gallery = slot.startswith('G')
+            if gallery and count > 1:
+                page.locator(f'[data-go="{index}"]').click()
+                page.wait_for_function(CENTERED, arg=index)
+            image = page.locator('img[data-gallery]' if gallery else 'img[data-aplus]').nth(index)
+            image.scroll_into_view_if_needed()
+            if not image.evaluate(IN_VIEW):
+                raise ValueError(f'{slot}: target image is not visible')
+            capture(slot, image)
+            checks['slots'][slot] = True
 
 
 def validate_geometry(view, responsive):
@@ -87,7 +124,7 @@ def validate_geometry(view, responsive):
         raise ValueError('Gallery does not fill the mobile content width')
 
 
-def check(browser, file, prefix, responsive=False):
+def check(browser, file, prefix, responsive=False, slots=()):
     result = dict(file=str(file), views=[], interactions={}, screenshots=[], errors=[])
     if not file.is_file() or file.suffix.lower() not in ('.html', '.htm'):
         result['errors'].append('Expected a local HTML file')
@@ -120,7 +157,7 @@ def check(browser, file, prefix, responsive=False):
                     view['interactions'] = {}
                     capture = {'interactions':view['interactions'], 'screenshots':result['screenshots']}
                     base = prefix if width == 375 or not prefix else f'{prefix}-{width}'
-                    interact(page, counts[0], capture, base)
+                    interact(page, counts[0], capture, base, slot_targets(slots, *counts))
                     if width == 375:
                         result['interactions'] = view['interactions']
         except Exception as exc:
@@ -131,7 +168,8 @@ def check(browser, file, prefix, responsive=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('files', type=Path, nargs='+')
-    parser.add_argument('--shots', type=Path, help='New directory for first/last screenshots')
+    parser.add_argument('--shots', type=Path, help='New directory for first/last and requested slot screenshots')
+    parser.add_argument('--slot', action='append', default=[], help='Repeat for visible positions, e.g. G02 or A02')
     parser.add_argument('--responsive', action='store_true',
                         help='Require fluid 390px and two-column desktop measurements')
     args = parser.parse_args()
@@ -155,7 +193,8 @@ def main():
             if args.shots:
                 args.shots.mkdir(parents=True, exist_ok=False)
             for i, file in enumerate(args.files, start=1):
-                output['files'].append(check(browser, file, args.shots and args.shots / f'{i:02d}', args.responsive))
+                output['files'].append(check(browser, file, args.shots and args.shots / f'{i:02d}',
+                                             args.responsive, args.slot))
             browser.close()
             output['ok'] = not any(r['errors'] for r in output['files'])
     except Exception as exc:

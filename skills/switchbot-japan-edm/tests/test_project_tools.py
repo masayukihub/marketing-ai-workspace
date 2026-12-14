@@ -21,6 +21,63 @@ except ImportError:
 def project():
     return json.loads((ROOT/'assets/project-input.example.json').read_text())
 
+class ComparisonPriceTests(unittest.TestCase):
+    def setUp(self):
+        self.p=project()
+        self.offer=self.p['offers'][0]
+        self.source=self.p['sources'][0]
+        self.source['status']='confirmed'
+        self.offer['period']['status']='confirmed'
+        self.offer.update(status='confirmed',msrp=12000,regular_price=10000,price=8000,
+                          discount_basis='regular_price',discount_source_id=self.source['id'])
+
+    def test_basis_distinct_and_inputs_unchanged(self):
+        original=copy.deepcopy(self.p)
+        result=edm.validate_project(self.p)['discounts'][self.offer['id']]
+        self.assertEqual((result['rate_percent'],result['display_percent'],result['saving_jpy']),('20.00',20,2000))
+        self.assertFalse(result['legacy_arithmetic_only'])
+        self.assertEqual(self.p,original)
+        self.offer['discount_basis']='msrp'
+        self.assertEqual(edm.validate_project(self.p)['discounts'][self.offer['id']]['display_percent'],33)
+        self.offer['discount_basis']='regular_price'
+        self.offer['discount_percent']=33
+        report=edm.validate_project(self.p)
+        self.assertFalse(report['ok'])
+        self.assertNotIn(self.offer['id'],report['discounts'])
+
+    def test_missing_or_unproven_never_falls_back_to_msrp(self):
+        for row,key,value in [
+                (self.offer,'discount_basis',None),(self.offer,'discount_basis','coupon_price'),
+                (self.offer,'discount_source_id',None),(self.offer,'discount_source_id','unlinked'),
+                (self.offer,'source_ids',[]),(self.offer,'regular_price',None),
+                (self.offer,'tax','unknown'),(self.offer,'status','draft'),
+                (self.source,'status','draft'),(self.source,'status','approved'),(self.source,'file','')]:
+            with self.subTest(key=key,value=value):
+                old=row[key]
+                row[key]=value
+                report=edm.validate_project(self.p)
+                self.assertTrue(report['pending'] or report['errors'])
+                self.assertNotIn(self.offer['id'],report['discounts'])
+                row[key]=old
+        del self.offer['regular_price']
+        self.assertNotIn(self.offer['id'],edm.validate_project(self.p)['discounts'])
+
+    def test_zero_malformed_or_too_low_comparison_rejected(self):
+        for value in (0,-1,True,10000.0,'10000',7999):
+            with self.subTest(value=value):
+                self.offer['regular_price']=value
+                report=edm.validate_project(self.p)
+                self.assertFalse(report['ok'])
+                self.assertNotIn(self.offer['id'],report['discounts'])
+        with self.assertRaises(edm.ProjectError): edm.discount_rate(10000,0)
+
+    def test_legacy_math_is_not_a_verified_discount(self):
+        old=project()
+        old['offers'][0]['discount_percent']=20
+        report=edm.validate_project(old)
+        self.assertTrue(report['discounts']['lock-market']['legacy_arithmetic_only'])
+        self.assertIn('offers.lock-market.discount_basis',[x['path'] for x in report['pending']])
+
 class ProjectTests(unittest.TestCase):
     def test_example_is_pending_not_ready(self):
         result=edm.validate_project(project())

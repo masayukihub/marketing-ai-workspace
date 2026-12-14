@@ -16,6 +16,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 from render import render
+from replacements import add_replacements, replacements
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = Path("data/listing-assets.json")
@@ -195,19 +196,39 @@ def prepare(args, project, notes, imports):
             data["images"] = fresh
         else:
             require(not args.main, "--main applies to a full gallery")
-            slot = args.replace.split("=", 1)[0]
-            index = int(slot[1:]) - 1
-            items = data["images"]
-            if slot.startswith("A"):
-                order = validate(data)
-                require(0 <= index < len(order), "A+ slot is out of range")
-                index = order[index]
-                items = data["aPlusImages"]
-            require(0 <= index < len(items), "Gallery slot is out of range")
-            item = import_image(args.single, imports, {})
-            if item["sha256"] != items[index]["sha256"]:
+            order = validate(data)
+            targets = {}
+            for slot in args.files:
+                index = int(slot[1:]) - 1
+                if slot.startswith("A"):
+                    require(index < len(order), f"{slot}: A+ slot is out of range")
+                    targets[slot] = (data["aPlusImages"], order[index])
+                else:
+                    require(index < len(data["images"]), f"{slot}: Gallery slot is out of range")
+                    targets[slot] = (data["images"], index)
+            # Decode and check the entire batch in temporary storage before applying any edits.
+            staged = {}
+            seen = {}
+            for slot, (items, index) in targets.items():
+                path = args.files[slot]
+                try:
+                    item = import_image(path, imports, {})
+                except (OSError, ValueError, Image.DecompressionBombWarning, Image.DecompressionBombError) as exc:
+                    raise ValueError(f"{slot}: invalid image {path}: {exc}") from exc
+                sha = item["sha256"]
+                if sha == items[index]["sha256"]:
+                    require(len(targets) == 1, f"{slot}: replacement is unchanged")
+                    continue
+                if sha in seen:
+                    raise ValueError(f"{slot}: duplicate replacement image for {seen[sha]}")
+                seen[sha] = slot
+                staged[slot] = item
+            for slot, item in staged.items():
+                items, index = targets[slot]
                 items[index] = item
-                notes.append("Check the replacement image and refresh its alt text if applicable.")
+            if staged:
+                notes.append("Check the replacement image and refresh its alt text if applicable."
+                             if len(targets) == 1 else "Check images and alt text: " + ", ".join(staged))
     validate(data)
     return data
 
@@ -302,7 +323,7 @@ def main():
         if command == "update":
             group = p.add_mutually_exclusive_group(required=True)
             group.add_argument("--images", type=Path)
-            group.add_argument("--replace", metavar="G02=FILE")
+            add_replacements(group)
         if command in ("create", "update"):
             p.add_argument("--main")
     args = cli.parse_args()
@@ -311,10 +332,9 @@ def main():
     require(not args.project.is_symlink() and not args.out.is_symlink(), "Use real directories")
     project, out = args.project.resolve(), args.out.resolve()
     require(separate(project, out), "Keep project and output in separate folders")
-    if getattr(args, "replace", None):
-        require(re.fullmatch(r"[GA][0-9]+=.+", args.replace), "Use --replace G02=FILE or A02=FILE")
-        args.single = Path(args.replace.split("=", 1)[1])
-    sources = [getattr(args, key, None) for key in ("images", "aplus", "meta", "single")]
+    args.files = replacements(getattr(args, "replace", None) or [])
+    sources = [getattr(args, key, None) for key in ("images", "aplus", "meta")]
+    sources.extend(args.files.values())
     for src in filter(None, sources):
         require(src.exists() and separate(src.resolve(), project) and separate(src.resolve(), out),
                 f"Keep inputs outside project and output: {src}")

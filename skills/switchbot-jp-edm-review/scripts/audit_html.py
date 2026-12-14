@@ -5,6 +5,8 @@ import argparse
 import json
 import re
 from collections import defaultdict
+from datetime import date
+from unicodedata import normalize
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -70,13 +72,41 @@ def mismatch(label, domain):
             return {"label_channel": expected[0], "domain_channel": name}
 
 
+WEEKDAYS = "月火水木金土日"
+CALENDAR = re.compile(
+    r"(?<![0-9/年.-])(?:(?P<year>[0-9]{4})\s*[年/.-]\s*)?"
+    r"(?P<month>[0-9]{1,2})\s*[月/.-]\s*(?P<day>[0-9]{1,2})\s*日?\s*"
+    r"\(\s*(?P<weekday>[月火水木金土日])(?:曜(?:日)?)?(?:[・\s]+祝)?\s*\)"
+)
+
+
 class Audit(HTMLParser):
-    def __init__(self):
+    def __init__(self, year=None):
         super().__init__()
         self.title, self.previews, self.links, self.images = [], [], [], []
         self.duplicates, self.risks = defaultdict(list), defaultdict(list)
         self.stack = [("", None, False, None, None)]
         self.body_started = False
+        self.year = year
+        self.calendar = []
+
+    def inspect_dates(self, content, source, line, module):
+        for m in CALENDAR.finditer(normalize("NFKC", content)):
+            year = int(m["year"]) if m["year"] else self.year
+            entry = dict(source=source, line=line, module_id=module, year=year,
+                         month=int(m["month"]), day=int(m["day"]), weekday=m["weekday"],
+                         year_source="text" if m["year"] else ("supplied" if year else "unknown"))
+            self.calendar.append(entry)
+            if year is None:
+                continue
+            try:
+                actual = date(year, entry["month"], entry["day"])
+            except ValueError:
+                self.risks["invalid_date"].append(entry)
+                continue
+            entry["expected"] = WEEKDAYS[actual.weekday()]
+            if entry["expected"] != entry["weekday"]:
+                self.risks["weekday_mismatch"].append(entry)
 
     def handle_starttag(self, tag, attrs):
         attr = {k: v or "" for k, v in attrs}
@@ -127,7 +157,7 @@ class Audit(HTMLParser):
                 break
 
     def handle_data(self, data):
-        tag, _, hidden, link, preview = self.stack[-1]
+        tag, module, hidden, link, preview = self.stack[-1]
         if tag in ("style", "script", "template"):
             return
         if tag == "title":
@@ -135,6 +165,8 @@ class Audit(HTMLParser):
         elif preview is not None:
             preview["text"].append(data)
         if not hidden and tag != "title":
+            if preview is None:
+                self.inspect_dates(data, "body", self.getpos()[0], module)
             if data.strip():
                 self.body_started = True
             if link is not None:
@@ -164,6 +196,11 @@ class Audit(HTMLParser):
                 self.risks["channel_mismatch"].append(dict(id=ref, **conflict))
         for p in self.previews:
             p["text"] = excerpt("".join(p["text"]))
+            self.inspect_dates(p["text"], "preview", p["line"], p["module_id"])
+        for img in self.images:
+            if not img["hidden"] and img["alt"]:
+                self.inspect_dates(img["alt"], img["id"], img["line"], img["module_id"])
+        clues["calendar"] = self.calendar
         return {
             "title": excerpt("".join(self.title)),
             "preview_candidates": [p for p in self.previews if p["text"]],
@@ -173,7 +210,7 @@ class Audit(HTMLParser):
         }
 
 
-def audit(path):
+def audit(path, year=None):
     result = {"file": path.name}
     try:
         raw = path.read_bytes()
@@ -181,7 +218,7 @@ def audit(path):
         charset = re.search(rb"""<meta\s[^>]*?charset\s*=\s*['"]?([\w-]+)""", raw[:4096], re.I)
         encoding = charset[1].decode("ascii").lower() if charset else "utf-8-sig"
         encoding = {"shift_jis": "cp932", "shift-jis": "cp932", "sjis": "cp932"}.get(encoding, encoding)
-        parser = Audit()
+        parser = Audit(year)
         parser.feed(raw.decode(encoding))
         parser.close()
         result.update(parser.report())
@@ -190,15 +227,30 @@ def audit(path):
     return result
 
 
+def template_usage(files):
+    """Group only recognized variable names. Multiple matches do not imply one final link."""
+    groups = defaultdict(list)
+    for pos, item in enumerate(files, 1):
+        for link in item.get("links", []):
+            name = link.get("variable")
+            if name:
+                groups[name].append(dict(file_no=pos, link_id=link["id"], hidden=link["hidden"]))
+    return [{"variable": name, "locations": locations} for name, locations in groups.items()]
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("files", nargs="+", type=Path)
-    files = [audit(path) for path in args.parse_args().files]
+    args.add_argument("--year", type=int, help="Known single year for dates without an explicit year")
+    opts = args.parse_args()
+    if opts.year is not None and not 1000 <= opts.year <= 9999:
+        args.error("use a four-digit year")
+    files = [audit(path, opts.year) for path in opts.files]
     print(json.dumps({
         "scope": "仅静态 HTML 线索。风险需复核，不能据此批准发送。",
         "untested": ["真实件名与收件箱预览", "CSS 渲染、图片内文字及客户端兼容性",
                      "模板替换、跳转终点、资源可用性、退订与联系流程", "优惠、受众与发送配置"],
-        "files": files,
+        "files": files, "template_usage": template_usage(files),
     }, ensure_ascii=False, indent=2))
     return int(any("error" in f for f in files))
 

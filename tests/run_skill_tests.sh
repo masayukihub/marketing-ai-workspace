@@ -12,6 +12,7 @@ python3 -m pytest -q skills/switchbot-japan-campaign/tests
 python3 -m pytest -q skills/switchbot-japan-edm/tests
 # Keep equal-named helper modules isolated across packages.
 python3 -m unittest discover -s tests -p 'test_route_work.py'
+python3 -m unittest discover -s tests -p 'test_skill_handoffs.py'
 for suite in automations/project-health automations/commerce-ops automations/asset-ledger \
              skills/jp-product-review-tracker/tests skills/switchbot-jp-edm-review/tests \
              skills/switchbot-jp-kol-review/tests skills/amazon-generic-mobile-preview/tests; do

@@ -8,6 +8,12 @@ from pathlib import Path
 
 from check_review import COPY, filled, require, validate
 
+GREETINGS = {
+    "article": ("原稿をお送りいただき、ありがとうございます。", "記事の掲載、ありがとうございます。"),
+    "video": ("動画をお送りいただき、ありがとうございます。", "動画の公開、ありがとうございます。"),
+    "post": ("投稿案をお送りいただき、ありがとうございます。", "ご投稿ありがとうございます。"),
+    "script": ("台本をお送りいただき、ありがとうございます。", "台本の公開、ありがとうございます。"),
+}
 FAQ = {
     "bundle": "哪些配件随附，哪些需要另购？",
     "fit": "购买前如何确认适配条件？",
@@ -39,6 +45,8 @@ def metadata(data):
         value = data.get(key)
         require(filled(value) and re.fullmatch("[a-zA-Z0-9_-]{1,64}", value), f"{key} 需用非实名代号")
     require(data.get("stage", "draft") in ("draft", "published"), "稿件阶段不明")
+    require(filled(data.get("medium", "article")) and data.get("medium", "article") in GREETINGS,
+            "稿件媒介不明")
 
 
 def prior_items(data, prior):
@@ -113,10 +121,14 @@ def prepare(current, prior=None):
                                     for p in row["points"]]})
     author = []
     if lines or optional:
-        author.append("記事の掲載、ありがとうございます。" if current.get("stage") == "published"
-                      else "原稿をお送りいただき、ありがとうございます。")
-        if lines:
-            author.append("以下の点だけ、修正をお願いできますか。\n" + "\n".join("・" + s for s in lines))
+        last = prior or {}
+        medium = current.get("medium", last.get("medium", "article"))
+        stage = current.get("stage", last.get("stage", "draft"))
+        author.append(GREETINGS[medium][int(stage == "published")])
+        if len(lines) == 1:
+            author.append(lines[0])
+        elif lines:
+            author.append("以下の点について、修正をお願いいたします。\n" + "\n".join("・" + s for s in lines))
         if optional:
             author.append("もし可能でしたら、こちらもご検討ください。\n" + "\n".join("・" + s for s in optional))
         author.append("よろしくお願いいたします。")
