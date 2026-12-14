@@ -31,7 +31,7 @@ python3 skills/switchbot-japan-campaign/scripts/campaign_check.py skills/switchb
 - [EDM 制作](../../skills/switchbot-japan-edm/references/project-data.md) 与 [审稿](../../skills/switchbot-jp-edm-review/references/html-and-handoff.md) 共用项目版本和问题号。历史快照升级需对原版重新计算，不自动移植审核结论。
 - [评价批次](../../skills/jp-product-review-tracker/references/snapshot.md) 同一来源一次采集，公众号、媒体、转载、购前问题和用户实测分别统计。复用授权原始证据，可派生产品、FAQ 和内容建议。未证实主张不加入营销事实。
 - [版本清单](../../automations/asset-ledger/README.md) 扫描授权清单，识别依赖失效、并行修改和同内容。保留历史，不按文件日期决定审批。商品图 [预览检查](../../skills/amazon-generic-mobile-preview/references/inputs.md) 区分固定手机框与桌面、真实 390px 验收。
-- [商品与效果](../../automations/commerce-ops/README.md) 分店核对 SKU、来源、价格、变体、图片和站内链接。先做只读预检，按授权发布前再次核对变化。[动态验收](../../automations/commerce-ops/DYNAMIC.md) 在可信单文件样例上运行。[历史 EDM 口径](../../automations/commerce-ops/LEGACY_EDM.md) 先检查分母，同周期、同人群定义、同归因窗口才可比较。
+- [商品与效果](../../automations/commerce-ops/README.md) 分店核对 SKU、来源、价格、变体、图片和站内链接。[复用 SKU 预检](../../automations/commerce-ops/SKU_AUDIT.md) 将异价行按商品对集中复核。先做只读预检，按授权发布前再次核对变化。[动态验收](../../automations/commerce-ops/DYNAMIC.md) 在可信单文件样例上运行。[历史 EDM 口径](../../automations/commerce-ops/LEGACY_EDM.md) 先检查分母，同周期、同人群定义、同归因窗口才可比较。
 
 ## 减少人工与计算投入
 

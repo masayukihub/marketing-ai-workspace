@@ -50,3 +50,20 @@ python3 -B -m unittest -v test_commerce_ops
 ```
 
 合成用例包含 775 商品、单项价格变更和重复运行。计时只覆盖本地两次 CSV 比较，不包含图片下载、实际商品导入、线上测试或人工审查。
+
+## 各类专项核验
+
+- [跨商品 SKU 复用与标价](SKU_AUDIT.md) 按商品对合并复核任务。重名或价差只构成核验线索。
+- [历史 EDM 比率](LEGACY_EDM.md) 识别分母、缺列和多解。切勿将总次数直接当作人数。
+- [动态页面检查](DYNAMIC.md) 用脱敏页面验证桌面、手机、变体及图片。合成用例通过不能证明线上店铺已验收。
+
+## 效率复测
+
+对同一品牌、相同观察期的配对工作，至少覆盖 20 个同范围案例再估算趋势。以匿名 case 去重，每行填人的实际投入分钟，计入审批、返工和处理异常。不要读取私有聊天或将实际数据存进仓库。示例为虚构数据。
+
+```csv
+case,same_scope,qa_ok,old_minutes,new_minutes,old_tokens,new_tokens,old_revisions,new_revisions
+demo-001,yes,yes,25,14,,,2,1
+```
+
+运行 `python3 effort.py measured.csv --maintenance-minutes 30`。同币种下可同时指定 `--hourly-value` 和 `--added-cost`，给出扣除新增服务费的等效工时价值。不可将此结果当作现金收益。未记录的词元和返工次数留空，计算器只汇总配对完整的计数差值。存在范围不匹配、工时缺失或质量退步时，保留诊断并停止宣称净节省。只处理本期实测样本，不自动外推全年。
