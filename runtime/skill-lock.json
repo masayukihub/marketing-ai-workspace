@@ -111,7 +111,7 @@
       "name": "switchbot-japan-edm",
       "role": "user_entry_japan_edm",
       "repository_path": "skills/switchbot-japan-edm",
-      "repository_tree_hash": "80a1d74f15492af6f5506b564e68f8daeb73e4638a7b8127c5b6f8f1322088fc",
+      "repository_tree_hash": "bd5b83cf3ecb5ca1b0e795beae3928ae0c53261fca6b0d9ea90e414dde107946",
       "required_runtime_files": [
         "SKILL.md",
         "agents/openai.yaml",
