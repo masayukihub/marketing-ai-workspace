@@ -1,0 +1,123 @@
+* { box-sizing: border-box }
+body, h1, h2, p { margin: 0 }
+body {
+  color: #0f1111;
+  background: #e9edf0;
+  font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+  overflow-wrap: anywhere;
+}
+.phone {
+  width: min(100%, 375px);
+  min-height: 100vh;
+  margin: auto;
+  background: white;
+  box-shadow: 0 0 28px #15283f14;
+}
+button, a {
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button { padding: 0; border: 0; background: none }
+button:disabled { cursor: default }
+button:active:enabled { filter: brightness(.93) }
+:focus-visible { outline: 2px solid #157db3; outline-offset: -2px }
+img { display: block; width: 100%; height: auto; object-fit: contain }
+header, footer { background: #182434; color: white }
+header { display: flex; align-items: center; gap: 7px; padding: 0 14px; min-height: 52px }
+header strong { font-size: 15px; letter-spacing: .015em }
+header small { color: #e3ebf2; padding: 0 5px; border: 1px solid #8291a1; border-radius: 4px; font-size: 11px }
+header a { margin-left: auto; font-size: 12px; padding: 12px 0 }
+.delivery {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 16px;
+  background: #35485e;
+  color: white;
+  font-size: 13px;
+}
+.delivery::before {
+  content: "";
+  flex: 0 0 10px;
+  height: 10px;
+  border: 1.5px solid;
+  border-radius: 50% 50% 50% 0;
+  transform: translateY(-2px) rotate(-45deg);
+  background: radial-gradient(white 1.5px, transparent 2px);
+}
+.summary { padding: 15px 15px 10px }
+.brand { color: #14658b; font-weight: 600; margin-bottom: 3px }
+h1 { font-size: 15px; font-weight: 400; line-height: 1.5 }
+h2 { font-size: 17px; line-height: 1.4; margin-bottom: 10px }
+.gallery-scroll, .dots { scrollbar-width: none }
+.gallery-scroll::-webkit-scrollbar, .dots::-webkit-scrollbar { display: none }
+.controls { display: none }
+.ready .gallery-scroll {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+}
+.ready [data-gallery] {
+  flex: 0 0 100%;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 1;
+  scroll-snap-align: center;
+  cursor: zoom-in;
+}
+.ready .controls {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 14px 4px;
+  font-size: 12px;
+}
+#enlarge { display: flex; align-items: center; gap: 4px; height: 44px; color: #205d7a }
+.dots { display: flex; justify-self: center; max-width: 100%; overflow-x: auto }
+.dots button { flex: 0 0 23px; height: 44px; display: grid; place-items: center }
+.dots button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #c7ccd1 }
+.dots [aria-current=true]::before { width: 9px; height: 9px; background: #126e89 }
+.counter { text-align: right; color: #58656b; font-variant-numeric: tabular-nums }
+.counter b { color: #111 }
+section { border-top: 5px solid #edf0f2; padding: 16px }
+.purchase h2 { font-size: 14px }
+.styles { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px }
+.styles button {
+  padding: 10px 13px;
+  max-width: 100%;
+  min-height: 44px;
+  border: 1px solid #acb6ba;
+  border-radius: 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.styles [aria-pressed=true] {
+  background: #edfbff;
+  border-color: #087997;
+  box-shadow: inset 0 0 0 1px #087997;
+  font-weight: 700;
+}
+.price { font-size: 26px; line-height: 1.3; margin-bottom: 14px }
+.price span { font-size: 13px; margin-right: 10px; color: #516065 }
+[data-buy] { display: block; width: 100%; min-height: 46px; border-radius: 28px; background: #ffd814; font-size: 15px }
+[data-buy="buy"] { background: #ffa41c; margin-top: 10px }
+[role=status] { font-size: 12px; text-align: center; margin-top: 10px; color: #546168 }
+.description p { white-space: pre-wrap; line-height: 1.75 }
+#aplus { padding: 16px 0 0 }
+#aplus h2 { margin-inline: 16px }
+nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 16px 15px }
+nav a { padding: 8px 10px; border-radius: 6px; background: #eef4f7; color: #105674; font-size: 13px }
+footer a { display: block; text-align: center; font-size: 13px; padding: 14px }
+dialog { width: min(100%, 960px); max-width: 100%; border: none; padding: 0; color: white; background: #182434 }
+dialog::backdrop { background: #050f1be6 }
+html:has(dialog[open]) { overflow: hidden }
+.tools { display: flex; justify-content: space-between }
+.tools button { padding: 13px 16px }
+.viewer { height: min(80vh, 960px); overflow: auto; background: white; overscroll-behavior: contain }
+.viewer img { height: 100%; cursor: zoom-in }
+.viewer.zoomed img { width: 200%; height: 200%; cursor: zoom-out }

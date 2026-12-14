@@ -1,0 +1,13 @@
+interface:
+  display_name: SwitchBot 日本博主审稿
+  short_description: 核对日本博主图文和视频的卖点与购买条件，给出日语修改稿并跟进二审
+  default_prompt: 用 $switchbot-jp-kol-review 审这份日本博主稿，核对实测、购买条件和本次约定，给我中文判断及可发的日语。有上轮意见就按原编号复核。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

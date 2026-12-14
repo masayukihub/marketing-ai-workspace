@@ -7,6 +7,13 @@ description: 统一完成 SwitchBot 日本市场 Campaign 的 GTM 策略、活�
 
 把一次日本市场活动从“为什么做”连接到“如何上线、如何测量、如何复盘”。默认用简体中文解释；面向日本消费者的文案才使用自然日语。
 
+## 先按工作量分流
+
+- 只改一句日语、缩短标题、润色已提供的对外回复，直接给可复制版本。沿用公司名 SWITCHBOT株式会社、正式产品名和「ハブ」，保留原条件和尺寸。遇到新增承诺、价格、时效、合规、项目依赖或外部动作就转相应核验。
+- 有稿件的 KOL/媒体初审、异议和二审，交给 `switchbot-jp-kol-review`。用匿名 case_id、version、previous_version 串联同一稿件。以其唯一审稿单为准，活动侧只接收 campaign 视图的数量、状态与待核 FAQ。已解决不再催，负面体验不当作错稿。邀约、报价、寄样仍留在活动计划。
+- 涉及同款产品跨 EDM、LINE、商品页和博主稿复用时，按 [活动事实与变更核验](references/ledger.md) 复用一次核对的清单。需要项目进度、周报或历史版本时，读取项目的状态日期、采集覆盖和待审批信息。来源日期、人工批准日、采集时间分别记录。
+- 仅在已接入营销仓库时调用其 `automations/project-health/health.py`、`automations/asset-ledger/`、`automations/commerce-ops/commerce_ops.py brief` 等内部模块。缺少工具时给出人工可复核结论，禁止声称运行或自动批准。不同品牌分开处理。
+
 ## Project context preflight
 
 任务指向现有仓库项目时，先运行 `project-context-resolver`，只消费 Campaign Context Package 返回的 Project Memory、Decision、Product Truth、Approved Claim 与 Asset 指针并验证 Gate。活动 Artifact 先写入项目输出；可持续结果、风险、Human Decision、阶段或 Blocker 分别按 Writeback Contract 提案，不直接同时修改多个 Truth Source。
@@ -38,7 +45,7 @@ description: 统一完成 SwitchBot 日本市场 Campaign 的 GTM 策略、活�
 
 ### 1. 盘点来源并冻结口径
 
-- 扫描用户提供或工作区中所有相关文档、表格、项目记忆和历史活动；不得只读第一个文件或工作表。
+- 从本轮指定范围、来源索引和已有清单定位必要资料。汇总与复盘要覆盖所选批次中所有相关工作表。局部修改按依赖只读受影响字段，版本或范围不明时先核对。
 - 不修改原始来源；分析和清洗结果写入新目录。
 - 先确认活动身份、日期、渠道、产品、币种、税口径、归因窗和数据截止时间。
 - 若存在多个版本，建立 Source Map，说明主数据源、冲突项和取舍依据。

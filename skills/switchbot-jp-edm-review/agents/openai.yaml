@@ -1,0 +1,13 @@
+interface:
+  display_name: SwitchBot 日本 EDM 审稿
+  short_description: 核对日本 EDM 的版本、逐屏设计、日文和购买入口，交接修改意见并按原编号复审
+  default_prompt: 用 $switchbot-jp-edm-review 核对这份日本 EDM 的版本和目标人群，指出最重要的修改、替换日文与设计动作，有上轮审稿单就按原编号复核。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

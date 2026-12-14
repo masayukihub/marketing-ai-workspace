@@ -42,18 +42,60 @@ def _validate_project(p):
                 needs_confirmation=row.get("status") == "confirmed" and evidence_status not in ("confirmed","approved")
                 if needs_approval or needs_confirmation:
                     wait(path + ".source_ids", "事实状态高于所引用的来源证据，待确认：" + sid)
-    def check_overlap(left, right, path, ident):
-        intervals=[]
-        for row in (left,right):
-            value=row.get("period")
-            if not isinstance(value,dict): return
-            try:
-                dates=[datetime.fromisoformat(value[k].replace("Z","+00:00")) for k in ("start","end")]
-                if any(d.tzinfo is None for d in dates): return
-                intervals.append(dates)
-            except (KeyError,TypeError,ValueError,AttributeError): return
-        if max(intervals[0][0],intervals[1][0]) > min(intervals[0][1],intervals[1][1]):
-            err(path,"邮件期间与优惠/券期间不相交："+ident)
+    def eligibility(item, path):
+        value=item.get("audience_ids")
+        if value is None: return None
+        if (not isinstance(value,list) or not value or
+                any(not isinstance(k,str) or not k.strip() for k in value) or
+                len(set(value)) != len(value) or ("*" in value and len(value)>1)):
+            err(path+".audience_ids","需要明确、非重复的受众分群 ID 或单独的 *")
+            return None
+        return set(value)
+
+    def delivery_time(issue, path):
+        raw=issue.get("send_at")
+        if raw is None:
+            wait(path+".send_at","未指定带时区的计划发送时刻，不能确认即时可用性")
+            return None
+        try:
+            value=datetime.fromisoformat(raw.replace("Z","+00:00"))
+            if value.tzinfo is None: raise ValueError()
+            return value
+        except (TypeError,AttributeError,ValueError):
+            err(path+".send_at","需要带时区的 ISO 发送时刻")
+            return None
+
+    def interval(item):
+        try:
+            dates=tuple(datetime.fromisoformat(item["period"][k].replace("Z","+00:00"))
+                        for k in ("start","end"))
+            if all(t.tzinfo is not None for t in dates): return dates
+        except (AttributeError,KeyError,TypeError,ValueError):
+            pass  # period() records invalid/missing values
+        return None
+
+    def check_offer(issue, item, path, ident, sent, mode, targets):
+        audience=eligibility(item,path+"."+ident)
+        if audience is not None and "*" not in audience:
+            if targets is None: wait(path,"缺少邮件受众，无法核对资格："+ident)
+            elif not targets.issubset(audience): err(path,"群体超出优惠适用范围："+ident)
+        elif audience is None and ("audience" in item or "channel_scope" in item):
+            wait(path,"资格缺少可核验的分群 ID："+ident)
+        window=interval(issue)
+        valid=interval(item)
+        if not valid: return
+        start,end=valid
+        if sent is not None:
+            if mode=="advance":
+                if sent>=start: err(path,"预告需要早于开始时刻："+ident)
+                else: wait(path,"预告须人工核对起始时间，不能使用即时优惠承诺："+ident)
+            elif not start<=sent<=end:
+                err(path,"发送时该优惠或券不可用："+ident)
+        if window:
+            if max(window[0],start)>min(window[1],end):
+                err(path,"邮件期间与优惠/券期间不相交："+ident)
+            elif window[0]<start or window[1]>end:
+                wait(path,"仅部分时段有效，单独标明适用期间并复核："+ident)
     def scope(row, path):
         value = row.get("channel_scope")
         if not isinstance(value, list) or not value or any(not isinstance(x, str) or not x.strip() for x in value):
@@ -106,7 +148,7 @@ def _validate_project(p):
         path="sources."+ident
         if not any(isinstance(row.get(k),str) and row[k].strip() for k in ("url","file")): err(path,"来源需要 url 或 file")
         if row.get("status") not in STATUSES: err(path+".status","无效来源状态")
-        if row.get("status") == "approved" and not isinstance(row.get("approval_ref"),str): wait(path+".approval_ref","approved 标签不能代替具名人工批准记录")
+        if row.get("status") == "approved" and (not isinstance(row.get("approval_ref"),str) or not row["approval_ref"].strip()): wait(path+".approval_ref","approved 标签不能代替具名人工批准记录")
     for ident,row in maps["products"].items():
         path="products."+ident
         for name in ("name","model","color","bundle"):
@@ -143,12 +185,14 @@ def _validate_project(p):
                     try:
                         if isinstance(claim,bool): raise InvalidOperation()
                         actual=Decimal(str(claim))
-                        if not actual.is_finite() or actual < 0 or actual > calculated: err(path+".discount_percent","标称折扣率高于实际折扣，或无效")
+                        if not actual.is_finite() or actual < 0 or actual * row["msrp"] > (row["msrp"]-row["price"])*100: err(path+".discount_percent","标称折扣率高于实际折扣，或无效")
                     except (InvalidOperation, ValueError): err(path+".discount_percent","无效折扣率")
         elif row.get("discount_percent") is not None: wait(path+".discount_percent","缺少价格，无法核验折扣率")
     for ident,row in maps["coupons"].items():
         path="coupons."+ident
         scope(row,path); refs(row,"product_ids","products",path); source_refs(row,path); period(row,path)
+        if "all_products" in row and type(row["all_products"]) is not bool: err(path+".all_products","需要布尔值")
+        if row.get("all_products") is True and row.get("product_ids"): err(path,"全品券不可同时限定产品")
         if row.get("all_products") is not True and not row.get("product_ids"): err(path,"需要明确适用产品或 all_products=true")
         if not isinstance(row.get("code"),str) or not row.get("code","").strip(): wait(path+".code","优惠码待确认，不得虚构")
         amount=row.get("amount_jpy")
@@ -160,7 +204,14 @@ def _validate_project(p):
         if row.get("status") not in STATUSES: err(path+".status","无效优惠状态")
         elif row.get("status") not in ("confirmed","approved"): wait(path+".status","优惠条件待确认")
     for ident,row in maps["footers"].items(): source_refs(row,"footers."+ident)
-    def validate_content_refs(m,mp,row,channels):
+    def validate_content_refs(m,mp,row,channels,sent,targets):
+        mode=m.get("timing",row.get("timing","live"))
+        if mode not in ("live","advance"): err(mp+".timing","仅支持 live 或 advance")
+        if m is not row and "channel_scope" in m:
+            local=scope(m,mp)
+            if not set(local).issubset(channels): err(mp+".channel_scope","模块超出本封渠道")
+            channels=local
+
         products=refs(m,"product_ids","products",mp)
         offers=refs(m,"offer_ids","offers",mp)
         coupons=refs(m,"coupon_ids","coupons",mp)
@@ -171,7 +222,7 @@ def _validate_project(p):
             if not offer: continue
             if offer.get("channel") not in channels: err(mp+".offer_ids","优惠渠道不属于本封邮件："+oid)
             if offer.get("product_id") not in products: err(mp+".offer_ids","优惠产品未列入模块 product_ids："+oid)
-            check_overlap(row,offer,mp+".offer_ids",oid)
+            check_offer(row,offer,mp+".offer_ids",oid,sent,mode,targets)
         for cid in coupons:
             coupon=maps["coupons"].get(cid)
             if not coupon: continue
@@ -179,13 +230,24 @@ def _validate_project(p):
             if isinstance(cscope,list) and not set(cscope).intersection(channels): err(mp+".coupon_ids","券渠道与邮件不匹配："+cid)
             offered_channels={maps["offers"][oid].get("channel") for oid in offers if oid in maps["offers"] and isinstance(maps["offers"][oid].get("channel"),str)}
             if offered_channels and isinstance(cscope,list) and not set(cscope).intersection(offered_channels): err(mp+".coupon_ids","券与本模块所有报价渠道均不匹配："+cid)
-            check_overlap(row,coupon,mp+".coupon_ids",cid)
+            if isinstance(cscope,list) and not set(offered_channels or channels).issubset(cscope):
+                wait(mp+".coupon_ids","券仅适用于部分渠道，需拆成单渠道模块或明确标注："+cid)
+            check_offer(row,coupon,mp+".coupon_ids",cid,sent,mode,targets)
+            if coupon.get("all_products") is not True and not products:
+                wait(mp+".coupon_ids","限定券须核对实际展示产品："+cid)
             if not coupon.get("all_products") and isinstance(coupon.get("product_ids"),list) and not set(products).issubset(set(coupon["product_ids"])): err(mp+".coupon_ids","模块产品不在券适用范围："+cid)
     if not maps["issues"]: err("issues","至少需要一封邮件")
     for ident,row in maps["issues"].items():
         path="issues."+ident
         channels=scope(row,path); period(row,path)
-        validate_content_refs(row,path,row,channels)
+        sent=delivery_time(row,path)
+        targets=eligibility(row,path)
+        window=interval(row)
+        if sent is not None and window:
+            if sent>window[1]: err(path+".send_at","发送时邮件活动已结束")
+            if sent<window[0] and row.get("timing","live")!="advance":
+                err(path+".send_at","发送早于活动，须明确预告及起始时间")
+        validate_content_refs(row,path,row,channels,sent,targets)
         subjects=row.get("subject_options")
         if not isinstance(subjects,list) or not subjects: err(path+".subject_options","需要标题与预览文字列表")
         else:
@@ -203,7 +265,7 @@ def _validate_project(p):
             if mid in seen: err(mp+".id","同篇模块 ID 重复")
             seen.add(mid)
             if not isinstance(m.get("type"),str): err(mp+".type","需要模块类型")
-            validate_content_refs(m,mp,row,channels)
+            validate_content_refs(m,mp,row,channels,sent,targets)
             fid=m.get("footer_id")
             if fid is not None:
                 if not isinstance(fid,str) or fid not in maps["footers"]: err(mp+".footer_id","未知 footer")
@@ -240,10 +302,11 @@ def snapshot_project(p):
         return deps
     issues={}
     for issue in p["issues"]:
-        modules=[{"id":m["id"],"hash":digest(dependencies(m))} for m in issue["modules"]]
+        settings={k:issue[k] for k in ("channel_scope","send_at","timing","audience_ids","period") if k in issue}
+        modules=[{"id":m["id"],"hash":digest({"data":dependencies(m),"settings":settings})} for m in issue["modules"]]
         header={k:v for k,v in issue.items() if k != "modules"}
         header_hash=digest(dependencies(header))
-        subject_hash=digest(dependencies({k:v for k,v in issue.items() if k in ("subject_options","product_ids","offer_ids","coupon_ids","source_ids")}))
+        subject_hash=digest(dependencies({k:v for k,v in issue.items() if k in ("subject_options","product_ids","offer_ids","coupon_ids","source_ids") or k in settings}))
         artifact_hash=digest({"header":header_hash,"modules":modules})
         issues[issue["id"]]={"header_hash":header_hash,"subject_hash":subject_hash,"module_order":[m["id"] for m in modules],"modules":modules,"artifact_hash":artifact_hash}
     return {"schema_version":1,"project_id":p["project_id"],"revision":p["revision"],"issues":issues,"notice":NOTICE}
@@ -314,12 +377,20 @@ def audit_visuals(project,manifest,base_dir="."):
 def review_plan(project,review,manifest=None):
     maps=require_valid(project); snap=snapshot_project(project)
     if not isinstance(review,dict) or not isinstance(review.get("comments"),list): raise ProjectError("评审输入需要 comments 列表")
+    if review.get("project_id",project["project_id"]) != project["project_id"]: raise ProjectError("评审项目不一致")
+    if "revision" in review and (type(review["revision"]) is not int or review["revision"]!=project["revision"]): raise ProjectError("旧单请先核对原版再复审")
     images={}
     if isinstance(manifest,dict):
         for entry in manifest.get("entries",[]):
             if not isinstance(entry,dict) or entry.get("input_hash") != snap["issues"].get(entry.get("issue_id"),{}).get("artifact_hash"): continue
-            images.setdefault(entry.get("issue_id"),set()).update(f.get("sha256") for f in entry.get("files",[]) if isinstance(f,dict) and isinstance(f.get("sha256"),str))
+            for f in entry.get("files",[]):
+                if not isinstance(f,dict) or not isinstance(f.get("sha256"),str): continue
+                for mid in f.get("module_ids",[]):
+                    images.setdefault((entry["issue_id"],mid),set()).add(f["sha256"])
     plans=[]
+    ids=[c.get("id",str(i)) for i,c in enumerate(review["comments"]) if isinstance(c,dict)]
+    if any(not isinstance(k,str) or not k.strip() for k in ids) or len(set(ids))!=len(ids):
+        raise ProjectError("意见编号需非空且唯一，多位置分别加后缀")
     for idx,c in enumerate(review["comments"]):
         reasons=[]
         if not isinstance(c,dict): plans.append({"index":idx,"status":"blocked","reasons":["评论不是对象"]}); continue
@@ -337,9 +408,46 @@ def review_plan(project,review,manifest=None):
             if not isinstance(current,str) or not isinstance(c.get("before"),str) or c["before"] != current: reasons.append("原文 before 已过期或不是可编辑文案字段")
             if not isinstance(c.get("after"),str) or not c.get("after","").strip(): reasons.append("缺少建议文案")
         if kind=="image":
-            if not isinstance(c.get("image_sha256"),str) or c.get("image_sha256") not in images.get(iid,set()): reasons.append("图片 hash 无法对应当前 manifest；需重新定位")
+            if not isinstance(c.get("image_sha256"),str) or c.get("image_sha256") not in images.get((iid,mid),set()): reasons.append("图片 hash 无法对应当前 manifest；需重新定位")
         plans.append({"comment_id":c.get("id",str(idx)),"issue_id":iid,"module_id":mid,"kind":kind,"status":"blocked" if reasons else "ready_for_human_review","reasons":reasons,"action":"review_copy_then_update_html_and_mark_visual_stale" if kind=="text" else "review_direction_then_redraw_affected_panel","requested_before":c.get("before"),"proposed_after":c.get("after"),"content":c.get("content"),"approval_changed":False})
     return {"ok":bool(plans) and all(p["status"] == "ready_for_human_review" for p in plans),"project_id":project["project_id"],"revision":project["revision"],"plans":plans,"applied":False,"approval_changed":False,"claims_review":"required_for_any_new_fact","image_bytes_verified":False,"notice":NOTICE}
+
+def recheck(old,new,review,manifest=None):
+    """Re-locate every old item. A text match is evidence, never a resolution."""
+    change=impact_projects(old,new)
+    plan=review_plan(old,review,manifest)
+    current=require_valid(new)
+    snap=snapshot_project(new)
+    checks=[]
+    for idx,comment in enumerate(review["comments"]):
+        item=plan["plans"][idx]
+        iid,mid=item.get("issue_id"),item.get("module_id")
+        out={"comment_id":item.get("comment_id",str(idx)), "issue_id":iid,
+             "module_id":mid,"resolved":False}
+        checks.append(out)
+        if item["status"]=="blocked":
+            out.update(result="invalid_baseline",reasons=item["reasons"])
+            continue
+        issue=current["issues"].get(iid,{})
+        module=next((m for m in issue.get("modules",[]) if m["id"]==mid),None)
+        if not module:
+            out.update(result="missing_location")
+            continue
+        digest_now=next(m["hash"] for m in snap["issues"][iid]["modules"] if m["id"]==mid)
+        out.update(module_hash=digest_now, module_changed=digest_now!=comment["module_hash"])
+        if item["kind"]=="image":
+            out.update(result="inspect_new_visual")
+            continue
+        value=module.get("copy",{}).get(comment["field"])
+        if not isinstance(value,str): status="missing_location"
+        elif value==comment["before"]: status="original_text_remains"
+        elif value==comment["after"]: status="replacement_found"
+        else: status="alternative_text"
+        out.update(result=status)
+    return {"project_id":old["project_id"],"from_revision":old["revision"],
+            "to_revision":new["revision"],"changes":change["changes"],"checks":checks,
+            "ok":bool(checks) and all(c["result"] not in ("invalid_baseline","missing_location") for c in checks),
+            "manual_review_required":True,"approval_changed":False,"production_ready":False,"notice":NOTICE}
 
 def read_json(path):
     try: return json.loads(Path(path).read_text(encoding="utf-8"))
@@ -353,12 +461,14 @@ def main(argv=None):
     cmd=sub.add_parser("impact"); cmd.add_argument("old"); cmd.add_argument("new")
     cmd=sub.add_parser("audit-visuals"); cmd.add_argument("project"); cmd.add_argument("manifest")
     cmd=sub.add_parser("review-plan"); cmd.add_argument("project"); cmd.add_argument("review"); cmd.add_argument("--manifest")
+    cmd=sub.add_parser("recheck"); cmd.add_argument("old"); cmd.add_argument("new"); cmd.add_argument("review"); cmd.add_argument("--manifest")
     args=parser.parse_args(argv)
     try:
         if args.command=="validate": result=validate_project(read_json(args.project))
         elif args.command=="snapshot": result=snapshot_project(read_json(args.project))
         elif args.command=="impact": result=impact_projects(read_json(args.old),read_json(args.new))
         elif args.command=="audit-visuals": result=audit_visuals(read_json(args.project),read_json(args.manifest),Path(args.manifest).parent)
+        elif args.command=="recheck": result=recheck(read_json(args.old),read_json(args.new),read_json(args.review),read_json(args.manifest) if args.manifest else None)
         else: result=review_plan(read_json(args.project),read_json(args.review),read_json(args.manifest) if args.manifest else None)
         print(json.dumps(result,ensure_ascii=False,indent=2)); return 0 if result.get("ok",True) else 1
     except (ProjectError,TypeError,ValueError,KeyError,IndexError,OSError,OverflowError) as exc:

@@ -1,0 +1,11 @@
+{
+  "brand":"DEMO","project":"sample","market":"JP","synthetic":true,
+  "sources":[{"id":"S","status":"approved","revision":"sample-r1","evidence_ref":"synthetic-row-1"}],
+  "products":[{"id":"P","source":"S","status":"approved","sku":"D1","name":"デモ","variant":"white","bundle":"single","approved_claim_ids":["C1"]}],
+  "offers":[{"id":"O","product_id":"P","source":"S","status":"approved","channel":"official","audience":"existing","currency":"JPY","tax":"included","terms":"no stacking","msrp":10000,"price":8200,"percent_off":18,"start":"2030-12-03T10:00:00+09:00","end":"2030-12-06T00:00:00+09:00"}],
+  "modules":[
+    {"id":"M1","medium":"EDM","product_id":"P","claim_ids":["C1"],"offer_id":"O","channel":"official","audience":"existing","use_at":"2030-12-03T10:00:00+09:00","price":8200},
+    {"id":"M2","medium":"LINE","product_id":"P","offer_id":"O","channel":"official","audience":"existing","use_at":"2030-12-03T01:00:00Z"},
+    {"id":"M3","medium":"KOL","product_id":"P","claim_ids":["C1"]}
+  ]
+}

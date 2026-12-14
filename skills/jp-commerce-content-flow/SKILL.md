@@ -7,11 +7,15 @@ description: 将产品营销资料、Product Knowledge、飞书来源、Commerce
 
 把原先分散的 `Amazon Japan PDP Generator`、`Amazon Listing Creative` 与 `JP Commerce Creative Flow` 合并为一个用户入口。旧能力保留为内部模块，不再让用户判断调用顺序。
 
-## 首先读取
+## 按范围启动
+
+- 单句润色、翻译、标题压缩只处理给定材料，保留原数字、条件和命名。涉及新主张、促销、项目状态或正式资产时再走对应核验。
+- 给现有商品图做手机预览或只换某图位时，优先复用当前工程。可调用已安装的 `amazon-generic-mobile-preview`，按 [验收要求](references/output-contract.md) 分开报告预览和正式交付。只修改指定范围，无需重新策划。
+- 对其他内容生产和正式项目任务执行以下步骤。
 
 任务指向现有仓库项目时，先运行 `project-context-resolver`。只消费 Amazon/Design/Visual Context Package 返回的 Product Truth、Decision、Approved Claim、Visual Context/Profile/Freeze 与 Asset 指针；`project.yaml` 是导航和 Gate，`project-context.yaml` 仅是 Visual Router 输入，两者都不替代 Product Truth。
 
-每次执行先读取 [capability-map.md](references/capability-map.md)、[internal-components.md](references/internal-components.md) 与 [runtime-contract.md](references/runtime-contract.md)。需要定义交付物或完成条件时再读取 [output-contract.md](references/output-contract.md)。进入 Planning、Visual Production 或继续老项目时，还必须读取 [visual-router-integration.md](references/visual-router-integration.md)。
+内容生产或正式项目先读取 [capability-map.md](references/capability-map.md)、[internal-components.md](references/internal-components.md) 与 [runtime-contract.md](references/runtime-contract.md)。需要定义交付物或完成条件时再读取 [output-contract.md](references/output-contract.md)。进入 Planning、Visual Production 或继续老项目时，还必须读取 [visual-router-integration.md](references/visual-router-integration.md)。
 
 ## 直接这样用
 
@@ -62,16 +66,7 @@ Source Intake
 
 读取用户指定的飞书、工作区、Product Knowledge、官方资料与产品素材。真实工具未返回内容时不得声称已读取。记录来源、更新时间、产品/变体/套装和适用范围。
 
-产品事实优先级：
-
-```text
-用户本次明确确认
-→ 当前官方Source / Product Knowledge
-→ 已批准项目记录
-→ 其他参考资料
-```
-
-聊天记忆、竞品页面、评论、旧生成物和AI推断都不能覆盖产品事实。
+沿用本轮明确授权的范围及决定。产品事实依据有效的 Product Knowledge、当前官方来源和已批准的项目记录。接收 Campaign 的已核定活动表时按 SKU / 套装、渠道、人群、有效时段及时区核对，保留记录 ID、来源、版本、审批和限制条件，无需再次录入。本轮补充信息与正式记录不一致时逐项列出冲突，回交活动负责人或产品资料负责人。只暂停冲突项及依赖它的素材。聊天记忆、竞品页面、评论、旧生成物和 AI 推断都不能覆盖产品事实。
 
 ### 2. Product Truth
 
@@ -184,7 +179,7 @@ HTML / CSS / SVG = Graphic Layer
 
 ## 运行时与GitHub边界
 
-优先使用当前工作区已验证的 `masayukihub/jp-commerce-creative-flow` 运行时及其SwitchBot JP Overlay。`amazon-japan-pdp-generator` 可作为旧模板/渲染兼容层，`amazon-listing-creative` 可作为单张创意探索方法，但两者不得绕过主Flow的Product Truth、人工Review、Evidence和Hardening边界。
+先核验营销工作区正式版本及兼容模块，再按 [运行时契约](references/runtime-contract.md) 解析已登记的 `masayukihub/jp-commerce-creative-flow` 与 SwitchBot JP Overlay。`amazon-japan-pdp-generator` 可作为旧模板/渲染兼容层，`amazon-listing-creative` 可作为单张创意探索方法，但两者不得绕过主Flow的Product Truth、人工Review、Evidence和Hardening边界。
 
 如果运行时、模板或验证脚本不在当前工作区：
 

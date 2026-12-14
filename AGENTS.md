@@ -7,7 +7,11 @@
 3. 使用全局镜像前必须通过 `runtime/skill-lock.json` 和 `scripts/verify_codex_runtime.py` 验证；出现 `RUNTIME_DRIFT`、`MIRROR_MISSING` 或 `REPOSITORY_RUNTIME_MISSING` 时不得静默使用。
 4. 实际镜像同步只允许从 clean `main` 单向执行。
 
-## 2. 每个任务的固定执行顺序
+## 2. 先按任务范围分流
+
+先按 [任务分流](operator/quick-start.md) 判断。仅限无需项目资料、无新事实、不触及外部行为或敏感信息的单句处理与给定数字验算，可直接完成，无需展开完整项目档案。单项专业工作按需读取一个主入口和必要模块。涉及具名项目、续作、跨渠道、时效或有疑问时，执行下方完整流程。安全、备份、权限和审批要求在所有模式均生效。
+
+日常口令、工作路径及验证见 [工作手册](docs/workflow/OPERATIONS.zh-CN.md)。`scripts/route_work.py` 仅用于对脱敏任务做分流建议。它不执行动作，也不证明读写授权。
 
 ### 具名项目
 

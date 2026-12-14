@@ -57,7 +57,7 @@
       "name": "jp-commerce-insights",
       "role": "user_entry_japan_commerce_research",
       "repository_path": "skills/jp-commerce-insights",
-      "repository_tree_hash": "2f9453cd4daaf91105530f39e0b70332ce89c39109d307c4a12b059addb4a452",
+      "repository_tree_hash": "269b4a39ed2d091c2de600f8b3da875d76ab5d3b9674b4edea2bc760d903274b",
       "required_runtime_files": [
         "SKILL.md",
         "agents/openai.yaml",
@@ -75,7 +75,7 @@
       "name": "jp-commerce-content-flow",
       "role": "user_entry_japan_commerce_content",
       "repository_path": "skills/jp-commerce-content-flow",
-      "repository_tree_hash": "ad5b8219edd74fdb59d22e3dbc1feb05d223c1fa7bff5917a6a2a26f54c6bd7b",
+      "repository_tree_hash": "7e86a2ad2a0a8ec1f835bfdf8575882d7d010de4feeb59c3b91908efb94a520d",
       "required_runtime_files": [
         "SKILL.md",
         "agents/openai.yaml",
@@ -93,11 +93,13 @@
       "name": "switchbot-japan-campaign",
       "role": "user_entry_japan_campaign",
       "repository_path": "skills/switchbot-japan-campaign",
-      "repository_tree_hash": "c964c1e261b12b3607cc1f87b9d5e1806b380ee47f1183bfbf77f4096f181f03",
+      "repository_tree_hash": "148eb0e8469dd632de6341243c71a849007de5aac2cba267a7d86be834e385ba",
       "required_runtime_files": [
         "SKILL.md",
         "agents/openai.yaml",
-        "references/campaign-lifecycle.md"
+        "references/campaign-lifecycle.md",
+        "scripts/campaign_check.py",
+        "references/ledger.md"
       ],
       "user_visible": true,
       "mirror_required": true,
@@ -107,7 +109,7 @@
       "name": "switchbot-japan-edm",
       "role": "user_entry_japan_edm",
       "repository_path": "skills/switchbot-japan-edm",
-      "repository_tree_hash": "bf4f5fb8906605f5f6c22cfe90c8d11092bf2525a4387cb27a9feb0a644594ec",
+      "repository_tree_hash": "3473617e89c79c7613035e1a8684fb538b812bea308c77e1b31755473a834c6e",
       "required_runtime_files": [
         "SKILL.md",
         "agents/openai.yaml",
@@ -118,7 +120,11 @@
         "references/full-email-visuals.md",
         "references/review-and-release.md",
         "scripts/edm_project.py",
-        "assets/project-input.example.json"
+        "assets/project-input.example.json",
+        "references/design-and-copy.md",
+        "scripts/design_board.py",
+        "assets/design-board.html",
+        "references/design-board.md"
       ],
       "user_visible": true,
       "mirror_required": true,

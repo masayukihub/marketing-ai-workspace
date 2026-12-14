@@ -37,6 +37,13 @@
 - broken image、overflow、missing content、console error结果；
 - Publish/Delivery结论和限制。
 
+## 手机预览和局部修订
+
+- 只给现有素材做手机预览时，标明固定框实际内容宽度。375px 外框置于 390px 或桌面窗口仅能证明该外框的展示情况。
+- 对通用预览模块新建双端对照项目，create 和 check_browser.py 均加 `--responsive`，保存实际内容宽度和双端交互结果。固定框验收不接受为双端通过。
+- 局部换图先保留旧导出，按实际显示顺序确认图位。更新后 verify，再运行预览模块 `scripts/compare.py 旧输出 新输出 --only A02 --expect 替换文件`。复查对应替代文字和新图授权。其他工程以各自原图、模块映射、样式和顺序同样比对。
+- 正式 HARDEN 必须在精确交付物上独立验证。预览检查、单图指纹比对都不可替代正式内容的授权和全套验收。
+
 ## 状态词
 
 - `READY_FOR_REVIEW`：可供人工审阅，不代表批准。

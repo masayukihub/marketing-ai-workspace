@@ -1,0 +1,13 @@
+interface:
+  display_name: 日本市场跨渠道产品评价追踪
+  short_description: 按型号核对日本买家星评与社媒实测，生成飞书简报或产品经理重点
+  default_prompt: 用 $jp-product-review-tracker 查这款产品在日本的最新评价，按飞书格式先列好评与不足，再列渠道评分、购前顾虑和实测原帖。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

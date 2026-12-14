@@ -1,4 +1,4 @@
-routing_version: "1.0"
+routing_version: "1.1"
 default_language: zh-CN
 default_market: JP
 routing_principle: "用户表达业务目标；系统选择最小入口与内部模块。"
@@ -13,6 +13,11 @@ legacy_alias_resolution:
   mode_selection: "先根据完整请求选择模式；无法判断时才使用default_mode。"
 
 legacy_aliases:
+  "optimize-japan-edm": {primary_entry: "$switchbot-japan-edm", default_mode: COPY}
+  "switchbot-jp-edm-review": {primary_entry: "$switchbot-japan-edm", default_mode: CRITIQUE}
+  "switchbot-jp-kol-review": {primary_entry: "$switchbot-japan-campaign", default_mode: KOL_REVIEW}
+  "amazon-generic-mobile-preview": {primary_entry: "$jp-commerce-content-flow", default_mode: PREVIEW}
+  "jp-product-review-tracker": {primary_entry: "$jp-commerce-insights", default_mode: VOC}
   "电商选品情报": {primary_entry: "$jp-commerce-insights", default_mode: SELECTION}
   "Amazon Keyword Miner": {primary_entry: "$jp-commerce-insights", default_mode: KEYWORD}
   "Amazon Competitor Reviews": {primary_entry: "$jp-commerce-insights", default_mode: COMPETITOR}
@@ -155,6 +160,14 @@ routes:
       - auto_approve_claim
       - auto_publish
 
+  - route_id: creator_draft_review
+    user_intents: ["博主初稿", "博主审稿", "KOL二审", "视频二稿", "博主修改意见"]
+    primary_entry: "$switchbot-japan-campaign"
+    primary_mode: KOL_REVIEW
+    internal_modules: [switchbot-jp-kol-review]
+    rules: ["仅返回本轮可验证且仍需修正的事项。保留上轮编号、版本和作者独立体验。"]
+    stop_gate: draft_only
+
   - route_id: japan_market_research
     user_intents:
       - "市场怎么样"
@@ -178,6 +191,10 @@ routes:
       voc_only: VOC
       asset_page_capture: ASSET_CAPTURE
       update_existing_pack: UPDATE
+    evidence_reuse:
+      batch_module: jp-product-review-tracker
+      analysis_module: customer-review-intelligence
+      rule: "复用同一批证据。不同 SKU 和渠道单列，无法核实时保留上次成功时间。"
     output: Commerce_Insight_Pack
     handoff_to: "$jp-commerce-content-flow"
 
@@ -207,6 +224,7 @@ routes:
       continue_project: RESUME
       final_html_and_qa: HARDEN
     internal_modules:
+      - amazon-generic-mobile-preview
       - jp-commerce-creative-flow
       - japan-listing-demo
       - amazon-japan-pdp-generator
@@ -284,7 +302,7 @@ routes:
       - "邮件文案"
       - "EDM HTML"
       - "EDM视觉"
-      - "手机预览"
+      - "邮件手机预览"
       - "发送前检查"
     primary_entry: "$switchbot-japan-edm"
     mode_selection:
@@ -296,6 +314,7 @@ routes:
       continue_existing: RESUME
       final_send_check: SEND_READINESS
     internal_modules:
+      - switchbot-jp-edm-review
       - edm-generator
       - visual-system
     rules:
@@ -381,6 +400,14 @@ routes:
       - provide_copy_ready_output
       - avoid_overformal_customer_service_tone_for_kol
 
+work_modes:
+  quick: {guide: operator/quick-start.md, scope: isolated_copy_or_arithmetic}
+  specialist: {scope: one_entry_and_required_modules}
+  project: {scope: full_project_preflight}
+  external_actions: explicit_scope_only
+  store_qa: {module: automations/commerce-ops, separate_brands: true}
+  handoff: {module: automations/asset-ledger, require_matching_scope: true}
+  health: {module: automations/project-health, update_project_state: false}
 fallback:
   no_matching_route:
     action: "先完成任务分类，只读取最小 Context；不要新增用户可见 Skill。"
