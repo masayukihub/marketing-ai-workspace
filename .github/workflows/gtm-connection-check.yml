@@ -1,0 +1,47 @@
+name: GTM Configuration Inventory
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/gtm-connection-check.yml']
+
+# Offline presence flags only. No checkout, dependency installation, API or artifacts.
+permissions: {}
+jobs:
+  inventory:
+    name: Required configuration names only
+    if: github.event.repository.private == true && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      PRESENT_1: ${{ secrets.FEISHU_APP_ID != '' }}
+      PRESENT_2: ${{ secrets.FEISHU_APP_SECRET != '' }}
+      PRESENT_3: ${{ secrets.GTM_SOURCE_REGISTRY != '' }}
+      PRESENT_4: ${{ secrets.GTM_STATE_KEY != '' }}
+    steps:
+      - name: FEISHU_APP_ID is configured
+        if: env.PRESENT_1 == 'true'
+        run: echo '- FEISHU_APP_ID — configured' >> "$GITHUB_STEP_SUMMARY"
+      - name: FEISHU_APP_ID is missing
+        if: env.PRESENT_1 == 'false'
+        run: echo '- FEISHU_APP_ID — missing' >> "$GITHUB_STEP_SUMMARY"
+      - name: FEISHU_APP_SECRET is configured
+        if: env.PRESENT_2 == 'true'
+        run: echo '- FEISHU_APP_SECRET — configured' >> "$GITHUB_STEP_SUMMARY"
+      - name: FEISHU_APP_SECRET is missing
+        if: env.PRESENT_2 == 'false'
+        run: echo '- FEISHU_APP_SECRET — missing' >> "$GITHUB_STEP_SUMMARY"
+      - name: GTM_SOURCE_REGISTRY is configured
+        if: env.PRESENT_3 == 'true'
+        run: echo '- GTM_SOURCE_REGISTRY — configured' >> "$GITHUB_STEP_SUMMARY"
+      - name: GTM_SOURCE_REGISTRY is missing
+        if: env.PRESENT_3 == 'false'
+        run: echo '- GTM_SOURCE_REGISTRY — missing' >> "$GITHUB_STEP_SUMMARY"
+      - name: GTM_STATE_KEY is configured
+        if: env.PRESENT_4 == 'true'
+        run: echo '- GTM_STATE_KEY — configured' >> "$GITHUB_STEP_SUMMARY"
+      - name: GTM_STATE_KEY is missing
+        if: env.PRESENT_4 == 'false'
+        run: echo '- GTM_STATE_KEY — missing' >> "$GITHUB_STEP_SUMMARY"
+      - name: Presence only, no authentication or live reads
+        run: echo 'Only availability to this workflow was checked. Feishu authentication, source coverage and state recovery require separate verification.' >> "$GITHUB_STEP_SUMMARY"
