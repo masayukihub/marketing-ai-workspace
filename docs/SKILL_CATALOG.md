@@ -22,8 +22,12 @@ GitHub repository 是正式 Runtime Authority；`$CODEX_HOME/skills` 仅为安�
 
 | Skill | Repository path | Lock status |
 | --- | --- | --- |
+| `amazon-generic-mobile-preview` | `skills/amazon-generic-mobile-preview` | not locked |
 | `amazon-japan-pdp-generator` | `skills/amazon-japan-pdp-generator` | not locked |
 | `amazon-listing-creative` | `skills/amazon-listing-creative` | not locked |
 | `customer-review-intelligence` | `skills/customer-review-intelligence` | not locked |
 | `influencer-marketing` | `skills/influencer-marketing` | not locked |
+| `jp-product-review-tracker` | `skills/jp-product-review-tracker` | not locked |
 | `switchbot-campaign-review` | `skills/switchbot-campaign-review` | not locked |
+| `switchbot-jp-edm-review` | `skills/switchbot-jp-edm-review` | not locked |
+| `switchbot-jp-kol-review` | `skills/switchbot-jp-kol-review` | not locked |

@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "project_id": "layout-demo",
+  "title": "设计提案示例",
+  "revision": 1,
+  "products": [],
+  "offers": [],
+  "coupons": [],
+  "issues": [
+    {
+      "id": "A",
+      "channel_scope": [
+        "official"
+      ],
+      "design": {
+        "brand": "DEMO",
+        "audience": "现有用户",
+        "question": "旧配件能不能继续用？",
+        "goal": "查看兼容机型",
+        "direction": "型号铭牌特写，接型号检索",
+        "signal": "独立详情点击人数 / 成功投递人数",
+        "pending": "合成示例，无投放日期与真实商品、素材或链接。"
+      },
+      "subject_options": [
+        {
+          "subject": "買い替えの前に、型番をチェック",
+          "preheader": "今の付属品を引き続き使えるか、対応表で確認しましょう。"
+        },
+        {
+          "subject": "今の付属品、次の一台でも使える？",
+          "preheader": "本体の型番と、対応表の見方をご紹介します。"
+        },
+        {
+          "subject": "買い替えで迷ったら、まずここから",
+          "preheader": "対応表を開く前にお手元の型番をご用意ください。"
+        }
+      ],
+      "modules": [
+        {
+          "id": "opening",
+          "type": "hero",
+          "copy": {
+            "headline": "今の付属品は、使える？"
+          },
+          "design": {
+            "layout": "feature",
+            "task": "回答首要疑问",
+            "art": "标出型号位置，素材待补",
+            "mobile": "标题和主体图纵排。"
+          }
+        },
+        {
+          "id": "proof",
+          "type": "proof",
+          "copy": {
+            "headline": "型番を確認しましょう",
+            "body": "本体の型番を控えて、対応表でお確かめください。",
+            "cta": "対応表を見る"
+          },
+          "design": {
+            "layout": "rows",
+            "task": "给出购买前可执行的一步",
+            "destination": "配件兼容表"
+          }
+        },
+        {
+          "id": "footer",
+          "type": "footer",
+          "copy": {},
+          "footer_id": "footer"
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "channel_scope": [
+        "official"
+      ],
+      "design": {
+        "brand": "DEMO",
+        "audience": "首次购买",
+        "question": "放在书桌上挤吗？",
+        "goal": "查看尺寸",
+        "direction": "书桌俯拍，标出可用区域",
+        "signal": "独立详情点击人数 / 成功投递人数",
+        "pending": "合成示例，无投放日期与真实商品、素材或链接。"
+      },
+      "subject_options": [
+        {
+          "subject": "机の上、どこに置く？",
+          "preheader": "幅と奥行きを測って、使いやすい場所を探しましょう。"
+        },
+        {
+          "subject": "初めての一台、置き場所から考えよう",
+          "preheader": "作業スペースを残せるか、机の上で確かめてみませんか。"
+        },
+        {
+          "subject": "置きたい場所に収まる？",
+          "preheader": "机の上で測っておきたい2か所をご紹介します。"
+        }
+      ],
+      "modules": [
+        {
+          "id": "opening",
+          "type": "hero",
+          "copy": {
+            "headline": "わが家の机に、置ける？"
+          },
+          "design": {
+            "layout": "feature",
+            "task": "回答首要疑问",
+            "art": "区分本体尺寸与可用区域，素材待补",
+            "mobile": "标题和主体图纵排。"
+          }
+        },
+        {
+          "id": "proof",
+          "type": "proof",
+          "copy": {
+            "headline": "幅と奥行きを測りましょう",
+            "body": "手元の作業スペースを残して、置ける広さを確認します。",
+            "cta": "本体のサイズを見る"
+          },
+          "design": {
+            "layout": "rows",
+            "task": "给出购买前可执行的一步",
+            "destination": "商品尺寸说明"
+          }
+        },
+        {
+          "id": "footer",
+          "type": "footer",
+          "copy": {},
+          "footer_id": "footer"
+        }
+      ]
+    }
+  ],
+  "footers": [
+    {
+      "id": "footer",
+      "copy": {
+        "brand": "DEMO",
+        "legal": "お問い合わせ　｜　配信停止"
+      },
+      "source_ids": [
+        "brief"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "brief",
+      "status": "draft",
+      "file": "synthetic-example"
+    }
+  ]
+}

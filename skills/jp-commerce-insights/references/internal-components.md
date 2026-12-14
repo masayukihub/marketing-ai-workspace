@@ -31,3 +31,7 @@
 - `amazon-review-scraper` 是Amazon评论采集的唯一负责人；兼容浏览器入口只转交任务，不另建数据集。
 - `amazon-listing-asset-capture` 属于洞察证据层，不属于内容生产层。
 - 任何评论、关键词或竞品信息都只能形成 Insight 或 Claim Candidate，不能自动成为产品事实或 Approved Claim。
+
+## 评价批次交接
+
+`jp-product-review-tracker` 协调产品边界、跨渠道覆盖、追评和摘要，复用上表的 Amazon 来源。仓库已配置且允许生成本地结果时可用 `skills/customer-review-intelligence/scripts/run_standard_workflow.py --mode incremental`，按其输入要求指定 workspace、config-dir、product-knowledge-dir 和批次。它会更新工作区状态，须先确认授权和备份。已有规范化结果只读复用，绝不为摘要重跑采集。个人环境可用跟踪模块的 `scripts/snapshot.py` 离线核对脱敏批次。两种格式需显式映射证据、来源、范围和批次，未经映射不可直读互传或合计。

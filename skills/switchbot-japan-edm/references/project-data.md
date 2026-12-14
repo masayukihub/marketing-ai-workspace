@@ -29,7 +29,13 @@
 {"start":"2030-10-10T00:00:00+09:00","end":"2030-10-20T23:59:59+09:00","status":"tentative"}
 ```
 
-暂定时间进入 `pending`，不能用于声称已确认的倒计时。工具检查时区与先后顺序；邮件与其所引用 offer/券的完整期间若完全不相交会报错。仅部分重叠不代表整个邮件期间均适用，仍需人工确认具体展示时间；不会核验真实平台活动排期。
+暂定日期只能做内部设计。邮件 `period` 表示对外宣传的活动窗口，时区必填，起止时刻包含在内。活动与引用的优惠或券完全错期时拒绝，部分错期进入 `pending`，在对应位置标明适用时段并复核。程序不读取实际投递平台。
+
+- 每封邮件填写如 `"send_at":"2030-10-10T08:30:00+09:00"` 的计划发送时刻。默认 `timing` 为 `live`，发送时活动、引用的对应优惠与券都须生效。缺发送时刻列待确认，跨时区按同一绝对时刻比较。
+- 预告用 `"timing":"advance"`，发送须早于所预告的优惠起点，并保留人工核对项。若仅某张券尚未开始，只在该模块标记 `advance`，其他报价按即时使用检查。预告不得掩盖过期优惠。标题引用的价格、优惠也须检查。
+- 受众分群用 `"audience_ids":["owners"]`，只登记群组名，无个人资料。邮件群组必须在券或受限报价的适用群组内。仅有文字资格描述时保留复核项。确定全体可用才填 `["*"]`。同一封含多家店时，模块可以用 `channel_scope` 缩窄渠道。若券只覆盖部分报价渠道，明确区分，优先拆分模块。
+- 活动时间、发送时刻、渠道或分群变化后重新核验对应邮件的模块和标题。首次从旧版升级时，旧快照没有完整范围指纹，需要用原始旧项目重建并人工核对旧单；不可直接用新稿摘要覆盖。
+
 
 每篇 `modules` 是有顺序的列表。模块 `id` 在该篇稳定且唯一，不用位置编号替代永久 ID；需要 `type`，可含 `product_ids / offer_ids / coupon_ids / source_ids` 与 `copy` 对象。产品卡显式引用价格 offer，而不是在文案里自行复制价格：
 
@@ -62,6 +68,7 @@ python scripts/edm_project.py snapshot assets/project-input.example.json
 python scripts/edm_project.py impact project-before.json project-after.json
 python scripts/edm_project.py audit-visuals project.json visuals-manifest.json
 python scripts/edm_project.py review-plan project.json review-comments.json --manifest visuals-manifest.json
+python scripts/edm_project.py recheck project-before.json project-after.json review-comments.json
 python -m unittest discover -s tests -p test_project_tools.py -v
 ```
 
@@ -106,6 +113,7 @@ Manifest 格式：
 
 ```json
 {
+  "project_id":"项目标识", "revision":1,
   "comments":[{
     "id":"comment-001",
     "issue_id":"01",
@@ -127,3 +135,17 @@ Manifest 格式：
 有效意见也只到 `ready_for_human_review`；传入 `approved: true / role: owner / send: true` 等字段不获得任何权限，不会自动批准新增卖点。执行人员需审阅建议并修改项目，然后运行 `impact`、更新受影响 HTML/图片、完成真实 QA。评论关闭不等于发送批准。
 
 所有报告均包含：**不代表浏览器/邮件客户端 QA 或人工批准**。真实网站读写、具名审核与 ESP 发送属于其他已授权流程。
+
+
+## 按原编号复审
+
+审核端交接 `project_id`、原始 `revision` 和唯一编号 `comments`。兼容未标版本的旧单须先核对实际项目、原稿和指纹。新版调用 `recheck`，有图片批注时附 `--manifest 原版清单.json`。程序只读文件，输出改动范围和每个编号的定位结果。
+
+| 结果 | 下一步 |
+|---|---|
+| invalid_baseline / missing_location | 原单基准不符或原位置消失，重新定位，不能自动结案 |
+| original_text_remains | 旧句仍在，核实问题是否仍成立 |
+| replacement_found / alternative_text | 对照新语境和相关位置，接受不同但正确的改法 |
+| inspect_new_visual | 核对新图、清单和实际画面，不能用模块摘要代替检查 |
+
+`ok` 仅指可定位。问题是否消除、发送与批准均由实际证据和具名决定确认。

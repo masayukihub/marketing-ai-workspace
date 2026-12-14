@@ -1,0 +1,23 @@
+
+/* Optional two-column review project. The fixed-width project retains its own CSS. */
+.phone { width: min(100%, 1120px) }
+@media (min-width: 760px) {
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+    grid-template-rows: auto auto 1fr auto;
+    column-gap: clamp(16px, 3vw, 40px);
+    padding: 28px;
+  }
+  main > * { min-width: 0 }
+  .gallery-scroll { grid-column: 1; grid-row: 1 / 4; align-self: start }
+  .controls { grid-column: 1; grid-row: 4 }
+  .summary { grid-column: 2; grid-row: 1; padding: 0 0 16px }
+  h1 { font-size: clamp(19px, 2vw, 26px); font-weight: 500; line-height: 1.4 }
+  .purchase { grid-column: 2; grid-row: 2; padding: 20px 0 }
+  .description { grid-column: 2; grid-row: 3 / 5; padding: 20px 0 }
+  .purchase, .description { border-width: 1px }
+  #aplus { grid-column: 1 / -1; grid-row: 5; margin-top: 28px }
+  #aplus h2 { font-size: 22px }
+  header, .delivery { padding-inline: 28px }
+}

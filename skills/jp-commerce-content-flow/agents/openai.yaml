@@ -1,6 +1,13 @@
 interface:
-  display_name: "日本电商内容生成"
-  short_description: "基于已确认事实生成日亚Gallery、A+、文案、视觉稿与审核HTML"
-  default_prompt: "使用 $jp-commerce-content-flow，读取指定项目的已确认事实和洞察，生成可审核的日亚Gallery、A+或Listing内容，并停在下一人工Gate。"
+  display_name: 日本电商内容生成
+  short_description: 基于已确认事实生成日亚Gallery、A+、文案、视觉稿与审核HTML
+  default_prompt: 使用 $jp-commerce-content-flow，读取指定项目的已确认事实和洞察，生成可审核的日亚Gallery、A+或Listing内容，并停在下一人工Gate。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
 policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
   allow_implicit_invocation: true

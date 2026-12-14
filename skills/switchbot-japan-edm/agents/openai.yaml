@@ -1,7 +1,7 @@
 interface:
   display_name: 日本EDM制作
-  short_description: 统一规划日本系列EDM，继承历史邮件，制作可编辑HTML与全篇视觉，衔接网站评审和发送前QA
-  default_prompt: 使用 $switchbot-japan-edm，读取当前项目与真实历史邮件，按我要求完成系列规划、日语文案、可编辑HTML、全篇视觉或局部修改；同步相关版本与网站评审，用中文说明已验证结果和待确认项。
+  short_description: 从受众购买疑问规划逐屏框架、日语件名和正文，交付可对比的设计稿、HTML 或完整视觉
+  default_prompt: 用 $switchbot-japan-edm 结合现有资料做一版日本 EDM，给推荐件名、预览文字、逐屏设计与日文，区分购买人群并标明按钮去向。
   icon_small: assets/icon.svg
   icon_large: assets/icon.svg
 policy:
