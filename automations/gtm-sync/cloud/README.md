@@ -2,9 +2,15 @@
 
 本目录提供 GitHub Actions 云 runner 的采集、差分、加密状态和草稿 PR。运行不依赖个人 Mac、Codex 常驻、本机 lark-cli 或桌面用户令牌。**代码可用不代表生产授权已经接通**：是否真正读到来源，必须以每次云运行的配置、来源健康和 checkpoint 为准。
 
+## 先检查运行环境
+
+公开仓库仅运行离线测试。工作流在传递任何配置、申请采集任务写权限之前检查私有可见性，应用内还会复查。不要在公开仓库配置真实来源、私钥或凭据。不要为了启用工作流而直接改动仓库可见性。
+
+在独立私有环境内可用 [配置清点](../../../.github/workflows/gtm-connection-check.yml) 仅查看四项配置是否存在。它没有仓库读写权限，也不访问飞书。跳过表示未检查，不能据此推断哪项缺失。普通读取和接收编辑事件是两种能力。需要编辑事件时请看 [独立只读监测](EVENT_WATCH.md)，这条路径不依赖 GitHub Actions。
+
 ## 范围与结果
 
-- 已登记的飞书 Docx 正文、Sheet 工作表指定列的全部行、Base 明确允许字段，以及重点 GTM 群聊。
+- 已登记的飞书 Docx 正文、Sheet 工作表的指定范围、Base 明确允许字段。当前云端仅限文档与表格。包含聊天的登记清单会在读取前停止，保留原清单和旧历史，另建经授权的独立范围。
 - 2026-11-03 用户将本阶段限定为飞书。MasterGo 延后，独立标注，不再阻塞飞书；既有手工试点包含 MasterGo 的状态目录不迁移、不伪造 COMPLETE。云端使用新范围 `feishu-cloud-v1`，第一次为独立 BASELINE。
 - 每周一北京时间 09:15 / 日本时间 10:15；GitHub 调度可能延迟，不承诺准点。工作流只有进入默认分支后才具备正式 schedule 入口。
 - 每轮读取当前来源，生成与持久基线的差异。全部新观察固定 `UNVERIFIED / NOT_EVALUATED`，不自动批准产品规格、卖点、价格、日期或上线。
@@ -25,7 +31,7 @@
 | `GTM_SOURCE_REGISTRY` | 精确资料/表/群范围 | 私有登记 JSON；不可把示例当成生产来源 |
 | `GTM_STATE_KEY` | AES-256-GCM 状态加密 | 独立生成的 32 随机字节标准 base64；离线安全备份，不能随意替换 |
 
-最小飞书读取能力应由管理员核对现有应用是否已具备，再补缺项：Docx `docx:document:readonly`、Sheet `sheets:spreadsheet:readonly`、Base `base:record:retrieve`（若读取字段元数据另需 `base:field:read`，已具备 `bitable:app:readonly` 时按平台实际权限判定）；群消息 `im:message:readonly` 和 `im:message.group_msg`。应用需开启机器人能力并加入登记群；文档/Base 也须对该身份可读。无需发送消息权限。
+最小飞书读取能力应由管理员核对现有应用是否已具备，再补缺项：Docx `docx:document:readonly`、Sheet `sheets:spreadsheet:readonly`、Base `base:record:retrieve`（若读取字段元数据另需 `base:field:read`，已具备 `bitable:app:readonly` 时按平台实际权限判定）。文档、表格及 Base 须对该身份可读，无需消息权限。
 
 本采集器直接读取已解析的 Docx/Sheet ID，不调用 Wiki 枚举，不为此申请额外 Wiki 权限。Base 开启高级权限时，HTTP 200 或空列表不能证明应用看到了全部记录；需要表 Owner 确认允许的记录范围。不能通过静默提权修复。
 
@@ -39,7 +45,7 @@
 4. 再发起一次新的手动运行，`bootstrap=false`，验证恢复上次 checkpoint、差分和覆盖。不要用 GitHub 的 Re-run jobs 替代新 run；同一 run 的重试目前显式拒绝以免覆盖状态 artifact。
 5. 上述成功后，后续周一自动运行。任何未授权源会保留失败/部分状态，不以成功源替代失败源。
 
-当前实现包含来源失败后的部分报告；`PARTIAL` 会显示在运行摘要、warning 和 manifest。工作流绿色仅表示该流程执行完毕，**不等于来源全部完整**。群聊始终保留“初始窗口以前尚未登记的话题回复可能遗漏”的覆盖缺口。图片/附件未解析，Docx 正文读取只对明确的文本范围负责。
+首次读取不全、无一可读或新增来源首读失败时，不封存新基线。空白文本和空快照需人工核对。已有基线的个别来源失败可保留部分报告。`PARTIAL` 会显示在运行摘要、warning 和 manifest。工作流绿色仅表示该流程执行完毕，**不等于来源全部完整**。图片/附件未解析，Docx 正文读取只对明确的文本范围负责。
 
 ## 状态持久化与恢复
 

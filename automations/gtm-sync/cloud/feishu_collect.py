@@ -144,7 +144,7 @@ def validate(registry):
     require(isinstance(registry.get("sources"), list) and 1 <= len(registry["sources"]) <= 100)
     seen = set()
     common = {"source_id", "registered_scope_id", "kind", "project_id", "candidate_scope_id", "product_scope"}
-    kinds = {"feishu_docx": {"document_id"}, "feishu_sheet": {"spreadsheet_token", "sheet_id", "start_column", "end_column"},
+    kinds = {"feishu_docx": {"document_id"}, "feishu_sheet": {"spreadsheet_token", "sheet_id", "start_column", "end_column", "start_row", "end_row"},
              "feishu_bitable": {"app_token", "table_id", "field_names"}, "feishu_chat": {"chat_id", "thread_ids"}}
     for source in registry["sources"]:
         require(isinstance(source, dict) and source.get("kind") in kinds)
@@ -156,10 +156,13 @@ def validate(registry):
         require(isinstance(source.get("product_scope"), str) and bool(source["product_scope"].strip()))
         require(source["source_id"] not in seen)
         seen.add(source["source_id"])
-        for key in kinds[source["kind"]] - {"thread_ids", "field_names", "start_column", "end_column"}:
+        for key in kinds[source["kind"]] - {"thread_ids", "field_names", "start_column", "end_column", "start_row", "end_row"}:
             require(isinstance(source.get(key), str) and REF.fullmatch(source[key]))
         if source["kind"] == "feishu_sheet":
             require(column_number(source.get("start_column")) <= column_number(source.get("end_column")))
+            if "start_row" in source or "end_row" in source:
+                require(type(source.get("start_row")) is int and type(source.get("end_row")) is int
+                        and 1 <= source["start_row"] <= source["end_row"] <= 1_000_000)
         if source["kind"] == "feishu_bitable":
             fields = source.get("field_names")
             require(isinstance(fields, list) and 1 <= len(fields) <= 200)
@@ -219,23 +222,27 @@ class SourceCapture:
             rows = before["row_count"]
             require(type(rows) is int and rows > 0, "INVALID_RESPONSE")
             require(column_number(source["end_column"]) <= before["column_count"], "SHEET_SCOPE_OUT_OF_BOUNDS")
-            require((rows + 199) // 200 <= self.max_pages, "PAGE_LIMIT")
+            first_row, last_row = source.get("start_row", 1), source.get("end_row", rows)
+            require(last_row <= rows, "SHEET_SCOPE_OUT_OF_BOUNDS")
+            require((last_row - first_row + 200) // 200 <= self.max_pages, "PAGE_LIMIT")
             revisions = set()
-            for row in range(1, rows + 1, 200):
-                area = f"{source['sheet_id']}!{source['start_column']}{row}:{source['end_column']}{min(row + 199, rows)}"
+            for row in range(first_row, last_row + 1, 200):
+                area = f"{source['sheet_id']}!{source['start_column']}{row}:{source['end_column']}{min(row + 199, last_row)}"
                 data = self.read("/open-apis/sheets/v2/spreadsheets/" + source["spreadsheet_token"] + "/values/" + urllib.parse.quote(area, safe=""),
                                  {"valueRenderOption": "ToString", "dateTimeRenderOption": "FormattedString", "user_id_type": "open_id"})
                 value = data["valueRange"]
                 require(value.get("majorDimension") == "ROWS" and isinstance(value.get("values"), list), "INVALID_RESPONSE")
-                require(len(value["values"]) <= min(200, rows - row + 1), "INVALID_RESPONSE")
+                require(len(value["values"]) <= min(200, last_row - row + 1), "INVALID_RESPONSE")
                 revisions.add(data["revision"])
                 require(type(data["revision"]) is int and data["revision"] >= 0, "INVALID_RESPONSE")
                 for offset, cells in enumerate(value["values"]):
-                    require(isinstance(cells, list), "INVALID_RESPONSE")
+                    require(isinstance(cells, list) and
+                            len(cells) <= column_number(source["end_column"]) - column_number(source["start_column"]) + 1,
+                            "INVALID_RESPONSE")
                     if any(cell is not None and cell != "" for cell in cells):
                         entities[f"row-{row + offset}"] = cells
             require(len(revisions) == 1 and grid() == before, "SOURCE_CHANGED_DURING_READ")
-            scope = f"Registered sheet columns {source['start_column']}:{source['end_column']}, rows 1:{rows}; no images or cross-sheet/array formula results."
+            scope = f"Registered sheet columns {source['start_column']}:{source['end_column']}, rows {first_row}:{last_row}; no images or cross-sheet/array formula results."
         elif kind == "feishu_bitable":
             path = f"/open-apis/bitable/v1/apps/{source['app_token']}/tables/{source['table_id']}/records/search"
             totals = set()
@@ -269,6 +276,8 @@ class SourceCapture:
                     consume(data)
             scope = f"Creation-time window {start.isoformat()} to {cutoff.isoformat()} plus registered/discovered threads. PARTIAL: replies in undiscovered older threads and older message edits may be absent; no images/files."
             return entities, scope, sorted(threads)
+        require(bool(entities) and (kind != "feishu_docx" or bool(entities["document"].strip())),
+                "EMPTY_SNAPSHOT_REVIEW_REQUIRED")
         return entities, scope, []
 
 
@@ -328,7 +337,6 @@ def collect(registry_path, state_dir, output_dir, now=None):
                         record["error_code"] = "TEXT_ONLY_CAPTURE"
                     hashes = {key: digest(value) for key, value in entities.items()}
                     old = previous.get("hashes", {})
-                    require(not (source["kind"] == "feishu_bitable" and old and not hashes), "EMPTY_SNAPSHOT_REVIEW_REQUIRED")
                     report["diff"] = {"baseline": not bool(previous), "baseline_items": len(hashes) if not previous else 0,
                                       "added": sorted(set(hashes) - set(old)) if previous else [],
                                       "changed": sorted(k for k in hashes.keys() & old.keys() if hashes[k] != old[k]),

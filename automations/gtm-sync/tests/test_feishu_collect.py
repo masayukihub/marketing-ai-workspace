@@ -143,6 +143,36 @@ class CollectorTests(unittest.TestCase):
         result, _, _, _ = self.run_capture(item, [grid, values(1), values(2)], NOW + timedelta(days=7))
         self.assertFalse(result["sources"][0]["capture_complete"])
 
+    def test_sheet_bounded_rows_and_same_tab_different_file(self):
+        item = source("feishu_sheet", spreadsheet_token="workbookA", sheet_id="shared",
+                      start_column="C", end_column="H", start_row=5, end_row=8)
+        grid = {"sheets": [{"sheet_id": "shared", "resource_type": "sheet",
+                           "grid_properties": {"row_count": 250, "column_count": 10}}]}
+        values = {"revision": 2, "valueRange": {"majorDimension": "ROWS", "values": [[1], [], [3]]}}
+        result, _, client, _ = self.run_capture(item, [grid, values, grid])
+        self.assertTrue(result["sources"][0]["capture_complete"])
+        self.assertIn("/workbookA/values/shared%21C5%3AH8", client.calls[1][0])
+        previous = (self.state / "state.json").read_bytes()
+        with self.assertRaisesRegex(f.CaptureError, "SOURCE_SCOPE_CHANGED"):
+            self.run_capture(dict(item, spreadsheet_token="workbookB"), [], NOW + timedelta(days=1))
+        for rows in ([], [[None], [""]], [[1]] * 5, [[1] * 7]):
+            data = {"revision": 3, "valueRange": {"majorDimension": "ROWS", "values": rows}}
+            result, _, _, _ = self.run_capture(item, [grid, data, grid], NOW + timedelta(days=2))
+            self.assertFalse(result["sources"][0]["capture_complete"])
+            self.assertEqual(previous, (self.state / "state.json").read_bytes())
+
+    def test_bad_bounds_and_empty_first_capture_do_not_pass(self):
+        item = source("feishu_sheet", spreadsheet_token="synthetic", sheet_id="shared",
+                      start_column="C", end_column="H")
+        for extra in (dict(start_row=2), dict(end_row=2), dict(start_row=3, end_row=2),
+                      dict(start_row=True, end_row=2), dict(start_row=0, end_row=2)):
+            with self.assertRaises(f.CaptureError):
+                f.validate(dict(schema_version=1, sources=[dict(item, **extra)]))
+        data = source("feishu_bitable", app_token="base", table_id="table", field_names=["Task"])
+        result, _, _, _ = self.run_capture(data, [{"total": 0, "items": [], "has_more": False}])
+        self.assertFalse(result["sources"][0]["capture_complete"])
+        self.assertEqual(result["sources"][0]["error_code"], "EMPTY_SNAPSHOT_REVIEW_REQUIRED")
+
     def test_page_cap_loop_and_private_files(self):
         item = source("feishu_bitable", app_token="base", table_id="table", field_names=["Task"])
         result, _, _, output = self.run_capture(item, [{"items": [], "total": 1, "has_more": True, "page_token": "p"}], max_pages=1)
