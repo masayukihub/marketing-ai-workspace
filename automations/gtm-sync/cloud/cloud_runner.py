@@ -91,8 +91,12 @@ def preflight():
             validate(registry)
             if registry.get("auth_mode") != "tenant":
                 raise CloudError("DURABLE_TENANT_AUTH_REQUIRED")
+            if any(s["kind"] == "feishu_chat" for s in registry["sources"]):
+                raise CloudError("GROUP_SOURCES_REQUIRE_SEPARATE_SCOPE")
             decode_key(os.environ["GTM_STATE_KEY"])
             result["ready_for_live_read"] = True
+        except CloudError as error:
+            result["configuration_error"] = str(error)
         except Exception:
             result["configuration_error"] = "INVALID_CLOUD_CONFIGURATION"
     result["status"] = "CONFIGURED_NOT_VERIFIED" if result["ready_for_live_read"] else "NOT_CONFIGURED"
@@ -266,6 +270,14 @@ def collect(workspace, bootstrap=False):
     health_ids = [s.get("source_id") for s in collection["sources"]]
     if len(set(health_ids)) != len(health_ids) or set(health_ids) != {s["source_id"] for s in registered}:
         raise CloudError("COLLECTION_SCOPE_MISMATCH")
+    # A text-only Docx can succeed within its read scope while overall coverage is partial.
+    # Never start a baseline with failed sources or seal a later all-failed attempt.
+    usable = [s for s in collection["sources"] if s.get("capture_complete") is True]
+    if not usable:
+        raise CloudError("NO_READABLE_SOURCES")
+    if (bootstrap or any(s.get("previous_checkpoint") is None and s.get("capture_complete") is not True
+                         for s in collection["sources"])) and len(usable) != len(registered):
+        raise CloudError("INCOMPLETE_INITIAL_CAPTURE")
     results = []
     safe_dir = workspace / "safe"
     safe_dir.mkdir(mode=0o700)
@@ -313,7 +325,7 @@ def collect(workspace, bootstrap=False):
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
             out.write(f"\nCollection: **{status}** across {len(results)} scopes. Product facts remain unapproved.\n")
-            out.write("Known old-thread and non-text coverage gaps remain explicit. Full reports are encrypted.\n")
+            out.write("Coverage excludes chat and non-text content. Full reports are encrypted.\n")
 
 
 def publish(workspace):

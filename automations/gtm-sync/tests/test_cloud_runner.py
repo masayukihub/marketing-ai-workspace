@@ -271,8 +271,55 @@ class CloudRunnerTests(unittest.TestCase):
     def test_production_bridge_preserves_docx_text_only_partial_coverage(self):
         self.check_bridge(failed=False)
 
-    def test_partial_collector_output_remains_a_reviewable_checkpoint(self):
-        self.check_bridge(failed=True)
+    def test_public_runner_has_no_live_job_or_preflight(self):
+        workflows = CLOUD.parents[2] / ".github/workflows"
+        weekly = (workflows / "gtm-cloud-weekly.yml").read_text()
+        guard = "github.event.repository.private == true"
+        self.assertIn(guard, weekly.split("Show cloud configuration")[1].split("env:")[0])
+        self.assertIn(guard, weekly.split("  sync:")[1].split("runs-on:")[0])
+        inventory = (workflows / "gtm-connection-check.yml").read_text()
+        self.assertIn(guard, inventory)
+        self.assertIn("permissions: {}", inventory)
+        self.assertNotIn("uses:", inventory)
+        self.assertNotIn("pull_request", inventory)
+        for key in CR.REQUIRED:
+            self.assertEqual(inventory.count("secrets." + key + " != ''"), 1)
+        self.assertEqual(inventory.count("secrets."), len(CR.REQUIRED))
+
+    def test_no_baseline_when_every_read_failed(self):
+        workspace = self.root / "failed"
+        output = io.StringIO()
+        with mock.patch.object(CR, "github", side_effect=self.inventory([])), mock.patch.object(CR, "tenant_token", return_value=TOKEN), mock.patch.object(CR.subprocess, "run", side_effect=self.synthetic_subprocess(True)), contextlib.redirect_stdout(output):
+            self.assertEqual(CR.main(["collect", "--workspace", str(workspace), "--bootstrap"]), 2)
+        self.assertIn("NO_READABLE_SOURCES", output.getvalue())
+        self.assertFalse((workspace / "checkpoint.enc").exists())
+        self.assertFalse((workspace / "safe").exists())
+
+    def test_group_registry_stops_before_tenant_auth(self):
+        src = dict(REGISTRY["sources"][0], kind="feishu_chat", chat_id="synthetic")
+        del src["document_id"]
+        with mock.patch.dict(os.environ, {"GTM_SOURCE_REGISTRY": json.dumps(dict(REGISTRY, sources=[src]))}), mock.patch.object(CR, "tenant_token") as token, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(CR.preflight()["configuration_error"], "GROUP_SOURCES_REQUIRE_SEPARATE_SCOPE")
+            self.assertEqual(CR.main(["collect", "--workspace", str(self.root / "blocked")]), 2)
+            token.assert_not_called()
+
+    def test_partial_first_capture_is_not_a_baseline(self):
+        other = dict(REGISTRY["sources"][0], source_id="second-doc", document_id="another-doc")
+        registry = dict(REGISTRY, sources=REGISTRY["sources"] + [other])
+        execute = self.synthetic_subprocess()
+        def partial(command, **kwargs):
+            result = execute(command, **kwargs)
+            path = Path(command[command.index("--output-dir") + 1]) / "collection.json"
+            data = json.loads(path.read_text())
+            data["sources"][1]["capture_complete"] = False
+            path.write_text(json.dumps(data))
+            result.returncode = 1
+            return result
+        workspace = self.root / "partial"
+        with mock.patch.dict(os.environ, {"GTM_SOURCE_REGISTRY": json.dumps(registry)}), mock.patch.object(CR, "github", side_effect=self.inventory([])), mock.patch.object(CR, "tenant_token", return_value=TOKEN), mock.patch.object(CR.subprocess, "run", side_effect=partial), contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(CR.CloudError, "^INCOMPLETE_INITIAL_CAPTURE$"):
+                CR.collect(workspace, bootstrap=True)
+        self.assertFalse((workspace / "checkpoint.enc").exists())
 
     def test_omitted_scope_output_cannot_look_complete(self):
         extra = dict(REGISTRY["sources"][0], source_id="second-doc", registered_scope_id="second-v1",
