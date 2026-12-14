@@ -251,7 +251,7 @@ class CloudRunnerTests(unittest.TestCase):
             self.assertEqual(CR.main(["collect", "--workspace", str(self.root / "retry")]), 2)
         previous.assert_not_called()
 
-    def synthetic_subprocess(self, failed=False):
+    def synthetic_subprocess(self, failed=False, text=PRIVATE_TEXT, now=None):
         def execute(command, *, env, capture_output):
             self.assertTrue(capture_output)
             self.assertEqual(env["FEISHU_ACCESS_TOKEN"], TOKEN)
@@ -260,13 +260,38 @@ class CloudRunnerTests(unittest.TestCase):
             def request(path, *args, **kwargs):
                 if failed:
                     raise FC.CaptureError("ACCESS_DENIED")
-                return {"content": PRIVATE_TEXT} if path.endswith("/raw_content") else {"document": {"revision_id": 1}}
+                return {"content": text} if path.endswith("/raw_content") else {"document": {"revision_id": 1}}
             args = dict(zip(command[2::2], command[3::2]))
             with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(FC, "Client", return_value=types.SimpleNamespace(request=request)):
-                result = FC.collect(args["--registry"], args["--state-dir"], args["--output-dir"])
+                result = FC.collect(args["--registry"], args["--state-dir"], args["--output-dir"], now)
             return types.SimpleNamespace(returncode=0 if all(x["capture_complete"] for x in result["sources"]) else 1,
                                          stdout=b"synthetic summary", stderr=b"")
         return execute
+
+    def test_same_second_restore_unchanged_then_one_edit(self):
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        prior = (None, None)
+        refs = set()
+        for i, text in enumerate([PRIVATE_TEXT, PRIVATE_TEXT, PRIVATE_TEXT + " revision"], 8):
+            workspace = self.root / str(i)
+            env = {"GITHUB_RUN_NUMBER": str(i), "GITHUB_RUN_ID": str(i * 10)}
+            with mock.patch.dict(os.environ, env), mock.patch.object(CR, "latest_checkpoint", return_value=prior), mock.patch.object(CR, "tenant_token", return_value=TOKEN), mock.patch.object(CR.subprocess, "run", side_effect=self.synthetic_subprocess(text=text, now=now)), contextlib.redirect_stdout(io.StringIO()):
+                CR.collect(workspace, bootstrap=i == 8)
+            bundle = workspace / "checkpoint.enc"
+            opened = SS.open_bundle(bundle.read_bytes(), KEY, context=CR.identity(), minimum_sequence=i)
+            self.assertEqual(opened["sequence"], i)
+            self.assertNotIn(PRIVATE_TEXT.encode(), bundle.read_bytes())
+            raw = json.loads((workspace / "snapshot/raw/collection.json").read_text())
+            diff = raw["sources"][0]["diff"]
+            self.assertEqual(diff["baseline"], i == 8)
+            self.assertEqual(len(diff["changed"]), int(i == 10))
+            manifest = json.loads(next((workspace / "safe").glob("*.json")).read_text())
+            self.assertFalse(manifest["formal_state_updated"])
+            self.assertEqual(manifest["collection_status"], "PARTIAL")
+            self.assertEqual(manifest["sources"][0]["error_code"], "TEXT_ONLY_CAPTURE")
+            refs.add(manifest["run_ref"])
+            prior = bundle, i
+        self.assertEqual(len(refs), 3)
 
     def test_production_bridge_preserves_docx_text_only_partial_coverage(self):
         self.check_bridge(failed=False)
