@@ -1,0 +1,44 @@
+name: Skills Kit Safe Sync
+
+on:
+  pull_request:
+    paths:
+      - 'skills/**'
+      - 'scripts/sync_skills_kit.py'
+      - 'tests/test_skills_kit_sync.py'
+      - 'config/skills-kit-sync.example.json'
+      - 'docs/SKILLS_KIT_*.md'
+      - '.github/workflows/skills-kit-sync.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'skills/**'
+      - 'scripts/sync_skills_kit.py'
+      - 'tests/test_skills_kit_sync.py'
+      - 'config/skills-kit-sync.example.json'
+      - 'docs/SKILLS_KIT_*.md'
+      - '.github/workflows/skills-kit-sync.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  safe-sync-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        python: ['3.10', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '${{ matrix.python }}'
+      - name: Offline synthetic safety tests
+        run: python -m unittest discover -s tests -p test_skills_kit_sync.py -v
+      - name: Maintainer handoff
+        run: |
+          echo '### Reviewed generic port only' >> "$GITHUB_STEP_SUMMARY"
+          echo 'If upstream Skills changed, run the local metadata scan documented in docs/SKILLS_KIT_SYNC.md.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'No private mapping, candidate, token or cross-repository write is used in this job.' >> "$GITHUB_STEP_SUMMARY"
